@@ -109,10 +109,15 @@ async function openCard(browser, s, { icons = {}, hass = {}, extra = "" }) {
   return page;
 }
 
+// --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is
+// redrawn over its previous content, so anti-aliased edges depended on the frames drawn before (CI timing).
+const launch = () =>
+  chromium.launch({ args: ["--disable-partial-raster"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+
 // Renders each shot { file, type, theme, width, config, hass?, after? } into screenshots/<file>.png.
 // extra: more stand-in elements, as script source.
 export async function render(shots, { icons = {}, hass = {}, extra = "" } = {}) {
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const browser = await launch();
   const dir = mkdtempSync(join(tmpdir(), "zl-shots-"));
   for (const s of shots) {
     const page = await openCard(browser, s, { icons, hass, extra });
@@ -134,7 +139,7 @@ export async function render(shots, { icons = {}, hass = {}, extra = "" } = {}) 
 // Records one shot as a looping GIF (screenshots/<file>.gif) — needs ffmpeg on PATH. Every animation is paused and
 // stepped frame by frame, so the GIF is identical whatever the machine's speed.
 export async function animate(shot, { icons = {}, hass = {}, extra = "", fps = 20, seconds = 3 } = {}) {
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const browser = await launch();
   const page = await openCard(browser, shot, { icons, hass, extra });
   await page.waitForTimeout(300);
   const box = await page.locator("#root").boundingBox();
