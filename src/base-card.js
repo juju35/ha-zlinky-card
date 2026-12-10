@@ -1128,7 +1128,7 @@ export class ZlinkyCard extends HTMLElement {
       '.tmini .tdot { width: 8px; height: 8px; }' +
       '.tdv { margin-left: auto; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }' +
-      '.tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; min-width: 0;' +
+      '.tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; min-width: 0;' +
         ' background: var(--secondary-background-color, rgba(128,128,128,0.1)); }' +
       '.tl { font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.tv { font-size: 18px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
@@ -1150,7 +1150,7 @@ export class ZlinkyCard extends HTMLElement {
       '.dbar.on, .dbar:focus-visible { fill: var(--zl-color); stroke: var(--primary-text-color); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }' +
       '.hbar.hc { fill: color-mix(in srgb, var(--info-color, #039be5) 70%, transparent); }' +
       '.haxis { display: flex; justify-content: space-between; font-size: 10px; color: var(--secondary-text-color); margin-top: 2px; }' +
-      '.index { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--secondary-background-color, rgba(128,128,128,0.1)); }' +
+      '.index { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--secondary-background-color, rgba(128,128,128,0.1)); }' +
       '.index ha-icon { --mdc-icon-size: 18px; color: var(--zl-green); }' +
       '.il { flex: 1; font-size: 13px; color: var(--secondary-text-color); }' +
       '.iv { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 500; color: var(--primary-text-color); }' +
