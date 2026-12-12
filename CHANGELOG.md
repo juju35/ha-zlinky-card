@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.5 - 2026-12-10
+
+### Fixes
+- Translations: a card built before its language file had loaded (masonry view, cached view, cold start of the companion app) is now redrawn in its language too, attached to the page or not. A language file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is preloaded along with the page's.
+- Tiles: the index and summary tiles use the 10 px radius of the other ha-* cards.
+
 ## 1.23.4 - 2026-12-10
 
 ### Fixes

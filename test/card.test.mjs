@@ -1953,3 +1953,16 @@ test("HA Linky: without its cost statistic the price option prices the periods; 
   assert.match(m, /186 kWh/);
   assert.doesNotMatch(m, /<rect class="dbar/);
 });
+
+test("charter: no filled button, neutral tiles with a 10 px radius", () => {
+  const css = cardCss();
+  // The card has no action button: its buttons open more-info (index, tiles, rows, reading) and are never filled
+  // with an accent color; the info chips and the Tempo days keep their tint.
+  for (const [, sel, body] of css.matchAll(/([^{}]*\b(?:button|\.index|\.row|\.big|\.zoom)\b[^{}]*)\{([^}]*)\}/g)) {
+    if (/:hover/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.doesNotMatch(bg[1], /var\(--(?:zl-color|zl-green|primary-color)\)\s*$/, `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  assert.match(rules(css, ".tile"), /border-radius: 10px/);
+  assert.match(rules(css, ".index"), /border-radius: 10px/);
+});
