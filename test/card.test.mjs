@@ -1966,3 +1966,22 @@ test("charter: no filled button, neutral tiles with a 10 px radius", () => {
   assert.match(rules(css, ".tile"), /border-radius: 10px/);
   assert.match(rules(css, ".index"), /border-radius: 10px/);
 });
+
+test("tariff period from a tier number or an English label: off-peak / peak in the illustrated header", () => {
+  const p = "sensor.lixee_zlinky_tic_";
+  const two = { [`${p}consommation_partie_1`]: st("1200.0", { device_class: "energy", unit_of_measurement: "kWh" }),
+    [`${p}consommation_partie_2`]: st("3400.0", { device_class: "energy", unit_of_measurement: "kWh" }) };
+  const sub = (card) => /<div class="sub" title="([^"]*)">/.exec(card.shadowRoot.innerHTML)?.[1];
+  const en = (extra, config) => make(ZlinkyCard, { ...zhaHass({ extra }), language: "en" }, config);
+  // Two indexes in use: odd tier off-peak, even tier peak.
+  assert.equal(sub(en({ ...two, [`${p}ptec`]: st("1") })), "Off-peak");
+  assert.equal(sub(en({ ...two, [`${p}ptec`]: st("2") })), "Peak");
+  // A configured tier name wins (EJP: neither).
+  assert.equal(sub(en({ ...two, [`${p}ptec`]: st("2") }, { tiers: ["HC", "HP"] })), "Peak");
+  assert.notEqual(sub(en({ ...two, [`${p}ptec`]: st("1") }, { tiers: ["HN", "PM"] })), "Off-peak");
+  // Base (a single index in use): a tier number names no period.
+  assert.notEqual(sub(en({ [`${p}ptec`]: st("1") })), "Off-peak");
+  // English labels.
+  assert.equal(sub(en({ [`${p}ptec`]: st("OFF PEAK") })), "Off-peak");
+  assert.equal(sub(en({ [`${p}ptec`]: st("PEAK") })), "Peak");
+});

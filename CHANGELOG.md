@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.6 - 2026-12-14
+
+### Fixes
+- Illustrated header: the off-peak / peak period (moon or sun, "Off-peak" / "Peak" label) is now shown when the meter gives a tier number (ZHA's `active_register_tier_delivered`) — through the configured `tiers` name, else, with more than one index in use, off-peak on the odd indexes and peak on the even ones; a single index in use (Base) names no period. English labels (`OFF PEAK`, `PEAK`) are recognized too.
+
 ## 1.23.5 - 2026-12-10
 
 ### Fixes

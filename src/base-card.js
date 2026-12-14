@@ -417,7 +417,7 @@ export class ZlinkyCard extends HTMLElement {
     var producing = online && this._producing(ent, watts);
     return {
       c, ent, lang, name, online, watts, va, main, mainUnit, subscribed, pct, level, sub, tariff, producing,
-      period: zlPeriod(tariff),
+      period: this._periodOf(tariff, ent),
       color: producing ? ZL_PRODUCE_COLOR : ZL_LOAD_COLORS[level],
       statusText: !online ? this._t('offline') : producing ? this._t('producing') : this._t(`load_${level}`),
       mainText: main != null ? zlPower(lang, main, mainUnit) : '—',
@@ -588,6 +588,20 @@ export class ZlinkyCard extends HTMLElement {
     }
     var n = Number(v);
     return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : 6;
+  }
+
+  // Off-peak / peak ('hc' / 'hp') of the tariff period, null when it names neither. A tier number alone (ZHA's
+  // `active_register_tier_delivered`) is read through its configured tier name, else, on a meter with more than one
+  // index in use, by the TIC's order: off-peak on the odd indexes, peak on the even ones (HC / HP, Tempo, Zen Flex).
+  // A single index in use is Base: no period.
+  _periodOf(tariff, ent) {
+    var p = zlPeriod(tariff);
+    var t = String(tariff || '').trim();
+    if (p || !/^[1-6]$/.test(t)) return p;
+    var n = Number(t), name = Array.isArray(this._config.tiers) ? this._config.tiers[n - 1] : null;
+    if (name) return zlPeriod(name);
+    var used = ZL_TIERS.filter((k) => this._avail(ent[k]) && (zlKwh(this._st(ent[k])) || 0) > 0).length;
+    return used > 1 ? (n % 2 ? 'hc' : 'hp') : null;
   }
 
   // The current tier (0-based) from the tariff period, 0 when it names none.
