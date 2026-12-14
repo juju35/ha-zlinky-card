@@ -1,11 +1,11 @@
 // ── Illustrated header ───────────────────────────────────────────────────────
 // Tariff period from the meter's label: off-peak (`HC..`, `HEURE CREUSE`, `HCJB`…), peak (`HP..`, `HPJR`,
-// `HEURES PLEINES`…), else null (Base, EJP, an unknown label).
+// `HEURES PLEINES`…), English labels (`OFF PEAK`, `PEAK`), else null (Base, EJP, a tier number, an unknown label).
 export function zlPeriod(text) {
   var t = String(text || '').trim().toUpperCase();
   if (!t) return null;
-  if (/^HC|CREUS/.test(t)) return 'hc';
-  if (/^HP|PLEIN/.test(t)) return 'hp';
+  if (/^HC|\bHC\b|CREUS|OFF.?PEAK/.test(t)) return 'hc';
+  if (/^HP|\bHP\b|PLEIN|PEAK/.test(t)) return 'hp';
   return null;
 }
 
