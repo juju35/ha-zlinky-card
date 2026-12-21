@@ -886,7 +886,7 @@ test("narrow mini card: the meter shrinks, the reading ellipsizes and today's li
   assert.doesNotMatch(rules(css, ".line > span"), /nowrap/);
   assert.match(rules(css, ".big .val"), /text-overflow: ellipsis/);
   assert.match(rules(css, ".big .val"), /font-size: clamp\(/);
-  assert.match(css, /@container \(max-width: \d+px\) \{[^@]*ha-card\.mini \.picture \{ width: min\(calc\(\d+px \* var\(--zl-ms, 1\)\), 40cqi\); \}/);
+  assert.match(css, /@container \(max-width: \d+px\) \{[^@]*ha-card\.mini \.picture \{ width: min\(calc\(\d+px \* var\(--zl-ms, 1\)\), 36cqi\); \}/);
   // Today's line takes the full width under the meter.
   assert.match(html, /<\/div><div class="extra"><div class="line">/);
   assert.match(css, /@container \(max-width: 260px\) \{ ha-card\.mini \.content \{ grid-template-areas: "pic info" "extra extra";/);

@@ -1130,8 +1130,8 @@ export class ZlinkyCard extends HTMLElement {
       '.zoom:hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent); color: var(--primary-text-color); }' +
       '.hero, .content { display: flex; align-items: center; gap: 14px; }' +
       '.picture { width: calc(108px * var(--zl-ms, 1)); height: calc(135px * var(--zl-ms, 1)); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }' +
-      // At most 40 % of the card (meter_size above 100): the reading keeps its room.
-      'ha-card.mini .picture { width: min(calc(82px * var(--zl-ms, 1)), 40cqi); height: auto; aspect-ratio: 82 / 102; }' +
+      // At most 36 % of the card (meter_size above 100): the reading keeps its room.
+      'ha-card.mini .picture { width: min(calc(82px * var(--zl-ms, 1)), 36cqi); height: auto; aspect-ratio: 82 / 102; }' +
       '.picture svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.18)); }' +
       '.picture .lcd { font: 700 8px/1 "Roboto Mono", ui-monospace, Menlo, Consolas, monospace; fill: #242b0e; letter-spacing: 0.2px; }' +
       '.picture .unit { font: 700 4px/1 "Roboto Mono", ui-monospace, monospace; fill: #3a4418; }' +
@@ -1226,7 +1226,7 @@ export class ZlinkyCard extends HTMLElement {
       // Below 300 px the header's gaps tighten (10 → 6 px), so "Moderate load" still fits whole next to the name at 245 px.
       '@container (max-width: 300px) { .header { gap: 6px; } .hero { gap: 10px; } .picture { width: calc(84px * var(--zl-ms, 1)); height: calc(105px * var(--zl-ms, 1)); } .tile { padding: 8px; }' +
         ' .tl { white-space: normal; overflow-wrap: break-word; } .tv small { display: block; } }' +
-      '@container (max-width: 200px) { ha-card.mini .picture { width: min(calc(56px * var(--zl-ms, 1)), 40cqi); } }' +
+      '@container (max-width: 200px) { ha-card.mini .picture { width: min(calc(56px * var(--zl-ms, 1)), 36cqi); } }' +
       // At the mini's narrowest (156 px) the dot-only pill keeps its 16 px (the name its 4 characters): it never gets squashed.
       // A card of 200 px or less (176 px of content): the pill's dot alone (label in its tooltip).
       '@container (max-width: 176px) { .titles { min-width: 4ch; } .stt { display: none; } .st { flex: none; padding: 5px; } }' +
