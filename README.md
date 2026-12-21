@@ -13,8 +13,11 @@
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/icon.svg" alt="ZLinky Card" width="120"></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zha.png" alt="ZHA" width="64">
+  <a href="https://www.home-assistant.io/integrations/zha/"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zha.png" alt="ZHA" width="64"></a>
+  <a href="https://www.zigbee2mqtt.io/devices/ZLinky_TIC.html"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" width="64"></a>
   <a href="https://github.com/bokub/ha-linky"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/ha-linky.png" alt="HA Linky" width="64"></a>
+  <a href="https://github.com/MyElectricalData/myelectricaldata_new"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/myelectricaldata.png" alt="MyElectricalData" width="64"></a>
+  <a href="https://github.com/delphiki/hass-tarif-edf"><img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/tarif_edf.png" alt="Tarif EDF" width="64"></a>
 </p>
 
 Custom Lovelace card for the [LiXee ZLinky_TIC](https://lixee.fr/) Zigbee module, which reads the French **Linky** smart meter's TIC output, in Home Assistant (through [ZHA](https://www.home-assistant.io/integrations/zha/) or [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/ZLinky_TIC.html)).
@@ -73,7 +76,7 @@ The card opens on an illustrated header (a distribution board feeding a bulb, or
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zha.png" alt="" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/) (built in) | The ZLinky_TIC entities, English or French entity ids |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zigbee2mqtt.png" alt="" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/ZLinky_TIC.html) | The ZLinky_TIC entities, by their TIC labels |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/ha-linky.png" alt="" width="16"> [HA Linky](https://github.com/bokub/ha-linky) (app, `linky_prm`) | The `linky:<PRM>` statistics (and `linky:<PRM>_cost`) it imports from Enedis, the day after — no entity, no live data — see [HA Linky](#ha-linky) |
-| [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_new) (or any other source, `linky_statistics`) | Any long-term energy statistics, such as its off-peak and peak ones, added up, the day after — see [Other D-1 statistics](#other-d-1-statistics) |
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/myelectricaldata.png" alt="" width="16"> [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_new) (or any other source, `linky_statistics`) | Any long-term energy statistics, such as its off-peak and peak ones, added up, the day after — see [Other D-1 statistics](#other-d-1-statistics) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/tarif_edf.png" alt="" width="16"> [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) (optional, `tarif_edf: true`) | The prices per kWh (Base, Off-peak / Peak or Tempo), the subscribed power and the Tempo colors — see [Tarif EDF](#tarif-edf) |
 
 ZHA and Zigbee2MQTT expose the same data to the cards: live power, current and voltage, load against the subscribed power, consumption and cost from the long-term statistics, meter index and tiers, injection, three-phase details.
