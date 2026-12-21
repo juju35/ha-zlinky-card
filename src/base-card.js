@@ -4,7 +4,7 @@ import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevic
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlSceneSvg } from "./illustrated-header.js";
-import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
+import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
 
@@ -314,7 +314,9 @@ export class ZlinkyCard extends HTMLElement {
     var lk = r.linky;
     // HA Linky: the 30 daily bars, on the full card (or the mini once unfolded) with `show_graph`.
     var wantDays = !!(lk && c.show_graph && !this._compact());
-    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}`;
+    // The off-peak share reads the same statistics: no request of its own.
+    var hcAt = this._offPeakAt(r);
+    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}|${hcAt.join(',')}`;
     var fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
     // Nothing to fetch when neither the tiles (or the mini's "today" line), the cost section nor the curve are shown.
     // HA Linky always fetches: its meter screens and its main reading are statistics too.
@@ -362,7 +364,7 @@ export class ZlinkyCard extends HTMLElement {
           split = {};
           tierIds.forEach((t, i) => { split[t] = v[i]; });
         }
-        return { kwh, split };
+        return { kwh, split, hc: hcAt.length && v ? zlOffPeakKwh(v, hcAt) : null };
       });
     });
     // HA Linky's own cost statistic (€ per period), when the app prices the data; missing is not a failure.
@@ -378,17 +380,21 @@ export class ZlinkyCard extends HTMLElement {
       : Promise.resolve([]);
     Promise.all([Promise.all(readings), curve, costs, days]).then(([rows, points, amounts, bars]) => {
       if (this._statsKey !== key) return;
-      var next = { key: key, curve: points, tiers: {}, costs: {}, days: bars };
+      var next = { key: key, curve: points, tiers: {}, hc: {}, costs: {}, days: bars };
       names.forEach((k, i) => {
         next[k] = rows[i].kwh;
         next.tiers[k] = rows[i].split;
+        next.hc[k] = rows[i].hc;
         next.costs[k] = amounts[i] ?? null;
       });
       var prev = this._stats;
       // On a partial failure, keep the previous values of the same query rather than falling back to "—".
       if (failed && prev && prev.key === key) {
         names.forEach((k) => {
-          if (next[k] == null) next[k] = prev[k];
+          if (next[k] == null) {
+            next[k] = prev[k];
+            next.hc[k] = prev.hc[k];
+          }
           if (next.tiers[k] == null) next.tiers[k] = prev.tiers[k];
         });
         if (!next.curve.length) next.curve = prev.curve;
@@ -401,6 +407,25 @@ export class ZlinkyCard extends HTMLElement {
       this._statsBusy = false;
       this._update();
     });
+  }
+
+  // D-1 mode with several statistics: the positions of the off-peak ones.
+  _offPeakAt(r) {
+    return r.linky && r.linkyIds.length > 1 ? zlOffPeakAt(this._config, r.linkyIds) : [];
+  }
+
+  // This month's off-peak share. With `hc_hours`, it is set against the share of the day the off-peak hours cover:
+  // above it, consumption leans to off-peak hours. It says nothing of the contract's cost (see _compareHtml).
+  _offPeakShareTile(lang) {
+    var total = this._stats.month, hc = this._stats.hc.month;
+    if (!(total > 0) || hc == null) return '';
+    var share = hc / total;
+    var ranges = zlHcRanges(this._config.hc_hours);
+    var mark = ranges.length ? zlOffPeakDayShare(ranges) : null;
+    var pct = (v) => zlNum(lang, Math.round(v * 100), 0);
+    var note = mark == null ? '' : `<span class="tc${share > mark ? '' : ' low'}">${zlEsc(this._t('hc_mark').replace('{p}', pct(mark)))}</span>`;
+    return `<div class="tile"><span class="tl">${zlEsc(this._t('hc_share'))}</span>` +
+      `<span class="tv">${pct(share)}<small> %</small></span>${note}</div>`;
   }
 
   // Overridden by the mini card.
@@ -769,7 +794,9 @@ export class ZlinkyCard extends HTMLElement {
             `<span class="tv">${v == null ? '—' : `${zlNum(lang, v, v < 100 ? 1 : 0)}<small> kWh</small>`}</span>` +
             (cost ? `<span class="tc">${zlEsc(cost)}</span>` : '') + '</div>';
         });
-      stats = `<div class="tiles">${tiles.join('')}</div>`;
+      var shareTile = this._offPeakShareTile(lang);
+      if (shareTile) tiles.push(shareTile);
+      stats = `<div class="tiles${shareTile ? ' four' : ''}">${tiles.join('')}</div>`;
     }
 
     // Meter index: total, tiers in use, injection.
@@ -1160,6 +1187,10 @@ export class ZlinkyCard extends HTMLElement {
       '.tv { font-size: 18px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.tv small, .iv small { font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }' +
       '.tc { font-size: 11px; font-weight: 500; color: var(--zl-green); }' +
+      // Four tiles (the off-peak share added): a row of four on a wide card, two by two beside the big meter or when narrow.
+      '.tiles.four { grid-template-columns: repeat(4, 1fr); } .hero.big > .tiles.four { grid-template-columns: repeat(2, 1fr); }' +
+      '@container (max-width: 420px) { .tiles.four { grid-template-columns: repeat(2, 1fr); } }' +
+      '.tc.low { color: var(--secondary-text-color); }' +
       '.section { display: flex; flex-direction: column; gap: 6px; }' +
       '.section-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; text-transform: uppercase;' +
         ' letter-spacing: .04em; color: var(--secondary-text-color); }' +

@@ -2021,6 +2021,75 @@ test("linky_statistics: one price per statistic prices each one's kWh; a single 
   assert.ok(one.calls.every((c) => (c.statistic_id ? [c.statistic_id] : c.statistic_ids).every((id) => id === MED_HP)));
 });
 
+test("linky_statistics: an off-peak share tile beside this month, against the share of the day off-peak hours cover", async () => {
+  const hass = { language: "en", states: {}, entities: {}, devices: {}, config: { currency: "EUR", time_zone: "UTC" } };
+  const tile = async (config) => {
+    const card = make(ZlinkyCard, { ...hass, callWS: medCalls().callWS }, { linky_statistics: [MED_HC, MED_HP], ...config });
+    await new Promise((r) => setTimeout(r, 10));
+    return card.shadowRoot.innerHTML;
+  };
+  // 60 off-peak kWh of 186 this month: 32 %, above the 25 % that 6 h of 24 stand for.
+  const above = await tile({ hc_hours: "00:00-06:00" });
+  assert.match(above, /class="tiles four"/);
+  assert.match(above, /Off-peak share<\/span><span class="tv">32<small> %<\/small><\/span><span class="tc">mark 25 %/);
+  // Twelve off-peak hours: the 32 % falls short of their 50 %.
+  assert.match(await tile({ hc_hours: "22:00-10:00" }), /<span class="tc low">mark 50 %/);
+  // Without hc_hours the share stands alone; named by `tiers`, the off-peak statistic may come second.
+  const plain = await tile({ tiers: ["Heures pleines", "Heures creuses"] });
+  assert.match(plain, /Off-peak share<\/span><span class="tv">68<small> %<\/small><\/span><\/div>/);
+  // A single statistic has no off-peak tier: three tiles.
+  const single = make(ZlinkyCard, { ...hass, callWS: medCalls().callWS }, { linky_statistics: MED_HP });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.doesNotMatch(single.shadowRoot.innerHTML, /Off-peak share|tiles four/);
+});
+
+test("linky_statistics: the off-peak share adds up every off-peak statistic (Tempo colors), with no request of its own", async () => {
+  const p = "myelectricaldata:consumption_12345678901234_";
+  const ids = ["blue_hc", "blue_hp", "white_hc", "white_hp", "red_hc", "red_hp"].map((x) => p + x);
+  const render = async (config, kwh) => {
+    const calls = [];
+    const callWS = async (m) => {
+      calls.push(m);
+      return m.type === "recorder/statistic_during_period" ? { change: kwh[config.linky_statistics.indexOf(m.statistic_id)] } : {};
+    };
+    const card = make(ZlinkyCard, { language: "en", states: {}, entities: {}, devices: {}, config: { currency: "EUR", time_zone: "UTC" }, callWS }, config);
+    await new Promise((r) => setTimeout(r, 10));
+    return { html: card.shadowRoot.innerHTML, reads: calls.filter((m) => m.type === "recorder/statistic_during_period").length };
+  };
+  const share = (n) => new RegExp(`Off-peak share</span><span class="tv">${n}<small>`);
+  // 100 off-peak kWh of 200, over three colors.
+  const tempo = await render({ linky_statistics: ids, hc_hours: "22:00-06:00" }, [40, 60, 30, 30, 30, 10]);
+  assert.match(tempo.html, share(50));
+  assert.match(tempo.html, /<span class="tc">mark 33 %/);
+  // Six statistics over four periods.
+  assert.equal(tempo.reads, 24);
+  // No red day this month: 70 of 160.
+  assert.match((await render({ linky_statistics: ids }, [40, 60, 30, 30, null, null])).html, share(44));
+  // Names that begin with HC / HP, on ids that say nothing.
+  const named = { linky_statistics: ["sensor.a", "sensor.b"], tiers: ["HP (jour)", "HC (nuit)"] };
+  assert.match((await render(named, [75, 25])).html, share(25));
+  // No peak data at all, or nothing but off-peak statistics: no share.
+  assert.doesNotMatch((await render(named, [null, 25])).html, /Off-peak share/);
+  assert.doesNotMatch((await render({ linky_statistics: [ids[0], ids[2]] }, [40, 30])).html, /Off-peak share/);
+});
+
+test("editor: off-peak hours sit beside the tier names in D-1 mode, in the comparison otherwise", () => {
+  const schemaOf = (config) => {
+    const ed = new (customElements.get("zlinky-card-editor"))();
+    ed.setConfig({ type: "custom:zlinky-card", ...config });
+    ed.hass = { language: "en", states: {}, entities: {}, devices: {} };
+    return ed._form.schema;
+  };
+  const top = (schema) => schema.some((f) => f.name === "hc_hours");
+  const compared = (schema) => schema.find((f) => f.name === "compare").schema.some((f) => f.name === "hc_hours");
+  for (const config of [{ linky_statistics: [MED_HC, MED_HP] }, { linky_prm: "12345678901234" }]) {
+    const d1 = schemaOf(config);
+    assert.ok(top(d1) && !compared(d1));
+  }
+  const live = schemaOf({});
+  assert.ok(!top(live) && compared(live));
+});
+
 test("charter: no filled button, neutral tiles with a 10 px radius", () => {
   const css = cardCss();
   // The card has no action button: its buttons open more-info (index, tiles, rows, reading) and are never filled

@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Преместване с една позиция нагоре',
   ed_linky_prm: 'Електромер HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, импортиран от приложението HA Linky (14 цифри): картата чете неговата статистика вместо ZLinky',
+  hc_share: 'Дял нощна тарифа',
+  hc_mark: 'праг {p} %',
 };

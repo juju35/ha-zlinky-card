@@ -318,6 +318,25 @@ await render(
   { icons, hass: { states: {}, entities: {}, devices: {}, config: { currency: "EUR" } }, extra: linkyWs }
 );
 
+// Other D-1 statistics (MyElectricalData's off-peak and peak ones): the off-peak share tile beside the month's.
+const statsWs = `window.__ws = async (msg) => {
+  const day = 86400000, d0 = Math.floor(Date.now() / day) * day, share = (id) => (id.endsWith("_hc") ? 0.42 : 0.58);
+  if (msg.type === "recorder/statistic_during_period") {
+    const { period, offset } = msg.calendar;
+    return { change: { day: 8.4, week: 52.1, month: offset ? 301.2 : 186.4 }[period] * share(msg.statistic_id) };
+  }
+  return Object.fromEntries(msg.statistic_ids.map((id) => [id, Array.from({ length: 32 }, (_, i) => (
+    { start: d0 - (32 - i) * day, change: (7.2 + 3.1 * Math.sin(i * 1.7) ** 2) * share(id) }))]));
+};`;
+await render(
+  ["light", "dark"].map((theme) => ({
+    file: theme === "dark" ? "card-statistics-dark" : "card-statistics", type: "zlinky-card", theme, width: 460,
+    config: { linky_statistics: ["hc", "hp"].map((t) => `myelectricaldata:consumption_00000000000000_${t}`),
+      tiers: ["Off-peak", "Peak"], price: [0.1635, 0.2081], hc_hours: "22:30-06:30" },
+  })),
+  { icons, hass: { states: {}, entities: {}, devices: {}, config: { currency: "EUR" } }, extra: statsWs }
+);
+
 // Every animation is recorded in both themes with the same setup: <file>.gif light, <file>-dark.gif dark.
 const animateBoth = async (shot, opts) => {
   await animate(shot, opts);

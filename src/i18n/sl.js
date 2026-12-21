@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Premakni za eno mesto navzgor',
   ed_linky_prm: 'Števec HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, ki ga uvozi aplikacija HA Linky (14 števk): kartica bere njeno statistiko namesto ZLinky',
+  hc_share: 'Delež nizke tarife',
+  hc_mark: 'prag {p} %',
 };

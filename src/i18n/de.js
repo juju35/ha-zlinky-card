@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Eine Position nach oben',
   ed_linky_prm: 'HA-Linky-Zähler (PRM)',
   ed_linky_prm_helper: 'Von der HA-Linky-App importierte PRM (14 Ziffern): Die Karte liest deren Statistiken statt eines ZLinky',
+  hc_share: 'Anteil Nebenzeit',
+  hc_mark: 'Schwelle {p} %',
 };

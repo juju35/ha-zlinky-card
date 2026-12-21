@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Pārvietot vienu vietu uz augšu',
   ed_linky_prm: 'HA Linky skaitītājs (PRM)',
   ed_linky_prm_helper: 'PRM, ko importē lietotne HA Linky (14 cipari): kartīte lasa tās statistiku ZLinky vietā',
+  hc_share: 'Nakts tarifa daļa',
+  hc_mark: 'slieksnis {p} %',
 };

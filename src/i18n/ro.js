@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Mută cu o poziție mai sus',
   ed_linky_prm: 'Contor HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importat de aplicația HA Linky (14 cifre): cardul citește statisticile ei în locul unui ZLinky',
+  hc_share: 'Pondere în gol',
+  hc_mark: 'prag {p} %',
 };

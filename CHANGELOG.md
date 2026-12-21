@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.0 - 2026-12-21
+
+### Features
+- D-1 statistics (`linky_statistics`): a fourth tile gives this month's off-peak share when some of the statistics are off-peak (named so in `tiers`, else ids ending in `_hc`), all colors added up on Tempo. With `hc_hours`, it is set against the share of the day the off-peak hours cover, in green above it.
+- Visual editor: with HA Linky or energy statistics, the off-peak hours are set next to the tier names.
+
 ## 1.24.0 - 2026-12-21
 
 ### Features

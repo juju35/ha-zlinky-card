@@ -204,7 +204,7 @@ entities:
 | `power_tap_action` | both | `more-info` | Tap on the big power readout. `none` disables it (it stops opening the more-info dialog). YAML only |
 | `intensity_tap_action` | full | `more-info` | Tap on the current (intensity) chip. `none` disables it (it stops opening the more-info dialog). YAML only |
 | `compare_base` / `compare_hc` / `compare_hp` | full | — | The Base price and the Off-peak and Peak prices per kWh, for the [contract comparison](#contract-comparison) (all three and `hc_hours` turn it on) |
-| `hc_hours` | full | — | Off-peak hours for the comparison, such as `22:30-06:30` or `01:00-07:00, 12:30-14:30` |
+| `hc_hours` | full | — | Off-peak hours, such as `22:30-06:30` or `01:00-07:00, 12:30-14:30`: for the contract comparison and, in D-1 mode, a day's off-peak hours and the mark of the [off-peak share](#other-d-1-statistics) |
 | `sub_base` / `sub_hchp` | full | — | Monthly subscription of each contract, added to the comparison |
 | `zoom` | mini | `true` | Detail button that unfolds the full card |
 | `language` | both | HA language | `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` |
@@ -322,6 +322,12 @@ hc_hours: 22:30-06:30     # optional
 ```
 
 With several statistics, the n-th one is tier n: one price per tier prices each statistic's kWh at its own price, yesterday and the past months included. A single id works too. The statistic ids are listed in **Developer tools → Statistics**. The example uses the default MyElectricalData prefix. If you changed `statistic_id_prefix`, use your configured prefix instead. The card calculates costs from `price` in this mode and ignores exported cost statistics.
+
+When some of the statistics are off-peak (named so in `tiers`, e.g. *Off-peak*, *Heures creuses* or *HC Bleu*, else ids ending in `_hc`), a fourth tile gives this month's **off-peak share**, all colors added up on Tempo. With `hc_hours`, it is set against the share of the day the off-peak hours cover (8 h of 24 → *mark 33 %*), which a consumption spread evenly over the day would reach: above it, in green, your consumption leans to off-peak hours. This is not a price comparison: whether the contract pays depends on its prices, see the [contract comparison](#contract-comparison).
+
+| Off-peak and peak statistics | Off-peak and peak statistics, dark theme |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-statistics.png" alt="ZLinky card reading off-peak and peak statistics, with the off-peak share tile" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-statistics-dark.png" alt="ZLinky card reading off-peak and peak statistics, dark theme" width="400"> |
 
 ## Development
 

@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Move up one position',
   ed_linky_prm: 'HA Linky meter (PRM)',
   ed_linky_prm_helper: 'PRM imported by the HA Linky app (14 digits): the card reads its statistics instead of a ZLinky',
+  hc_share: 'Off-peak share',
+  hc_mark: 'mark {p} %',
 };

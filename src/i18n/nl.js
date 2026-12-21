@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Eén positie omhoog',
   ed_linky_prm: 'HA Linky-meter (PRM)',
   ed_linky_prm_helper: 'PRM geïmporteerd door de HA Linky-app (14 cijfers): de kaart leest de statistieken in plaats van een ZLinky',
+  hc_share: 'Aandeel daluren',
+  hc_mark: 'drempel {p} %',
 };

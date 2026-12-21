@@ -1,4 +1,6 @@
 // ── Formatting ───────────────────────────────────────────────────────────────
+import { zlPeriod } from "./illustrated-header.js";
+
 export function zlNum(lang, v, digits) {
   try {
     return new Intl.NumberFormat(lang, { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
@@ -211,6 +213,30 @@ export function zlLinkyIds(c) {
   if (ids.length) return ids;
   var lk = zlLinkyId(c);
   return lk ? [lk] : [];
+}
+
+// The off-peak ones among several D-1 statistics (their positions): each is told by its name in `tiers` when that name
+// says off-peak or peak, else by its id (MyElectricalData's `…_hc`, `…_blue_hc`). A color contract (Tempo) has several.
+// [] when none is off-peak, or when all are: there is no share to give.
+export function zlOffPeakAt(c, ids) {
+  var names = Array.isArray(c?.tiers) ? c.tiers : [];
+  var at = ids.map((id, i) => ((zlPeriod(names[i]) || (/(?:_hc|heures_creuses)$/i.test(id) ? 'hc' : null)) === 'hc' ? i : -1))
+    .filter((i) => i >= 0);
+  return at.length < ids.length ? at : [];
+}
+
+// The off-peak kWh among the statistics' values. A statistic without data counts for nothing (no red Tempo day this
+// month), as in the total; null when the off-peak or the peak ones have none at all.
+export function zlOffPeakKwh(values, at) {
+  var hc = zlSumKnown(values.filter((_, i) => at.includes(i)));
+  return zlSumKnown(values.filter((_, i) => !at.includes(i))) == null ? null : hc;
+}
+
+// The share of the day the off-peak ranges cover (8 h of 24 → 0.33): the off-peak share of a consumption spread
+// evenly over the day.
+export function zlOffPeakDayShare(ranges) {
+  var minutes = ranges.reduce((sum, [a, b]) => sum + (a < b ? b - a : 1440 - a + b), 0);
+  return Math.min(minutes, 1440) / 1440;
 }
 
 // Statistics rows (`change` per period) as [{ start, kwh }], the unusable ones dropped.
