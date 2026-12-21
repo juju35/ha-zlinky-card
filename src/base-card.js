@@ -4,7 +4,7 @@ import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevic
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlSceneSvg } from "./illustrated-header.js";
-import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakDayShare, zlOffPeakTier, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
+import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
 
@@ -305,8 +305,7 @@ export class ZlinkyCard extends HTMLElement {
     var wantCurve = !!(curveId && c.show_graph && !this._compact());
     // With one price per tier, each tier's index in use is fetched too: the cost sums each tier's kWh × its price.
     // In D-1 mode, the tiers are the statistics themselves (no state to check).
-    // In D-1 mode the off-peak tier is fetched on its own too, for the off-peak share tile.
-    var tierIds = (this._prices().length > 1 || this._offPeakTier(r)) && r.ent.energy
+    var tierIds = this._prices().length > 1 && r.ent.energy
       ? (r.linky ? Object.keys(r.ent).filter((t) => t.startsWith('tier'))
         : ZL_TIERS.filter((t) => this._avail(r.ent[t]) && (zlKwh(this._st(r.ent[t])) || 0) > 0)) : [];
     // The cost section also needs this week and last month.
@@ -315,7 +314,9 @@ export class ZlinkyCard extends HTMLElement {
     var lk = r.linky;
     // HA Linky: the 30 daily bars, on the full card (or the mini once unfolded) with `show_graph`.
     var wantDays = !!(lk && c.show_graph && !this._compact());
-    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}`;
+    // The off-peak share reads the same statistics: no request of its own.
+    var hcAt = this._offPeakAt(r);
+    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}|${hcAt.join(',')}`;
     var fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
     // Nothing to fetch when neither the tiles (or the mini's "today" line), the cost section nor the curve are shown.
     // HA Linky always fetches: its meter screens and its main reading are statistics too.
@@ -363,7 +364,7 @@ export class ZlinkyCard extends HTMLElement {
           split = {};
           tierIds.forEach((t, i) => { split[t] = v[i]; });
         }
-        return { kwh, split };
+        return { kwh, split, hc: hcAt.length && v ? zlOffPeakKwh(v, hcAt) : null };
       });
     });
     // HA Linky's own cost statistic (€ per period), when the app prices the data; missing is not a failure.
@@ -379,17 +380,21 @@ export class ZlinkyCard extends HTMLElement {
       : Promise.resolve([]);
     Promise.all([Promise.all(readings), curve, costs, days]).then(([rows, points, amounts, bars]) => {
       if (this._statsKey !== key) return;
-      var next = { key: key, curve: points, tiers: {}, costs: {}, days: bars };
+      var next = { key: key, curve: points, tiers: {}, hc: {}, costs: {}, days: bars };
       names.forEach((k, i) => {
         next[k] = rows[i].kwh;
         next.tiers[k] = rows[i].split;
+        next.hc[k] = rows[i].hc;
         next.costs[k] = amounts[i] ?? null;
       });
       var prev = this._stats;
       // On a partial failure, keep the previous values of the same query rather than falling back to "—".
       if (failed && prev && prev.key === key) {
         names.forEach((k) => {
-          if (next[k] == null) next[k] = prev[k];
+          if (next[k] == null) {
+            next[k] = prev[k];
+            next.hc[k] = prev.hc[k];
+          }
           if (next.tiers[k] == null) next.tiers[k] = prev.tiers[k];
         });
         if (!next.curve.length) next.curve = prev.curve;
@@ -404,18 +409,16 @@ export class ZlinkyCard extends HTMLElement {
     });
   }
 
-  // D-1 mode with several statistics: the off-peak one, if any of them is.
-  _offPeakTier(r) {
-    return r.linky && r.linkyIds.length > 1 ? zlOffPeakTier(this._config, r.linkyIds) : null;
+  // D-1 mode with several statistics: the positions of the off-peak ones.
+  _offPeakAt(r) {
+    return r.linky && r.linkyIds.length > 1 ? zlOffPeakAt(this._config, r.linkyIds) : [];
   }
 
-  // This month's off-peak share, against the share of the day the off-peak hours cover (`hc_hours`): above it,
-  // consumption is moved to off-peak hours; at or below it, the off-peak / peak contract hardly pays.
-  _offPeakShareTile(r, lang) {
-    var tier = this._offPeakTier(r);
-    var total = this._stats?.month;
-    var hc = this._stats?.tiers?.month?.[tier];
-    if (!tier || !(total > 0) || hc == null) return '';
+  // This month's off-peak share. With `hc_hours`, it is set against the share of the day the off-peak hours cover:
+  // above it, consumption leans to off-peak hours. It says nothing of the contract's cost (see _compareHtml).
+  _offPeakShareTile(lang) {
+    var total = this._stats.month, hc = this._stats.hc.month;
+    if (!(total > 0) || hc == null) return '';
     var share = hc / total;
     var ranges = zlHcRanges(this._config.hc_hours);
     var mark = ranges.length ? zlOffPeakDayShare(ranges) : null;
@@ -791,7 +794,7 @@ export class ZlinkyCard extends HTMLElement {
             `<span class="tv">${v == null ? '—' : `${zlNum(lang, v, v < 100 ? 1 : 0)}<small> kWh</small>`}</span>` +
             (cost ? `<span class="tc">${zlEsc(cost)}</span>` : '') + '</div>';
         });
-      var shareTile = r.linky ? this._offPeakShareTile(r, lang) : '';
+      var shareTile = this._offPeakShareTile(lang);
       if (shareTile) tiles.push(shareTile);
       stats = `<div class="tiles${shareTile ? ' four' : ''}">${tiles.join('')}</div>`;
     }
@@ -1187,7 +1190,7 @@ export class ZlinkyCard extends HTMLElement {
       // Four tiles (the off-peak share added): a row of four on a wide card, two by two beside the big meter or when narrow.
       '.tiles.four { grid-template-columns: repeat(4, 1fr); } .hero.big > .tiles.four { grid-template-columns: repeat(2, 1fr); }' +
       '@container (max-width: 420px) { .tiles.four { grid-template-columns: repeat(2, 1fr); } }' +
-      '.tc.low { color: color-mix(in srgb, #e8590c 60%, var(--primary-text-color, #212121)); }' +
+      '.tc.low { color: var(--secondary-text-color); }' +
       '.section { display: flex; flex-direction: column; gap: 6px; }' +
       '.section-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; text-transform: uppercase;' +
         ' letter-spacing: .04em; color: var(--secondary-text-color); }' +

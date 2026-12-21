@@ -65,6 +65,8 @@ export class ZlinkyCardEditor extends HTMLElement {
       if (ids.length > 1) fields.push({ name: 'move_up', selector: { select: { mode: 'dropdown',
         options: ids.slice(1).map((id, i) => ({ value: id, label: `${i + 2} ↑ ${id}` })) } } });
     }
+    // Off-peak hours: in D-1 mode they also tint a day's hours and mark the off-peak share, not only the comparison.
+    var hcHours = { name: 'hc_hours', selector: { text: {} } };
     var shared = [
       {
         type: 'grid', name: '', schema: [
@@ -85,6 +87,7 @@ export class ZlinkyCardEditor extends HTMLElement {
           .map((name) => ({ name, selector: { number: { min: 0, max: 100, step: 1, mode: 'box', unit_of_measurement: '%' } } })),
       },
       { name: 'tiers', selector: { text: { multiple: true } } },
+      ...(live ? [] : [hcHours]),
       // One price per tier: `price` as a list. Editor-only field, written back to `price`.
       { name: 'prices', selector: { text: { multiple: true } } },
       {
@@ -124,7 +127,7 @@ export class ZlinkyCardEditor extends HTMLElement {
             type: 'grid', name: '', schema: ['compare_base', 'compare_hc', 'compare_hp']
               .map((name) => ({ name, selector: { number: { min: 0, max: 2, step: 0.0001, mode: 'box' } } })),
           },
-          { name: 'hc_hours', selector: { text: {} } },
+          ...(live ? [hcHours] : []),
           {
             type: 'grid', name: '', schema: ['sub_base', 'sub_hchp']
               .map((name) => ({ name, selector: { number: { min: 0, max: 200, step: 0.01, mode: 'box' } } })),
