@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Egy hellyel feljebb',
   ed_linky_prm: 'HA Linky mérő (PRM)',
   ed_linky_prm_helper: 'A HA Linky alkalmazás által importált PRM (14 számjegy): a kártya ennek statisztikáit olvassa ZLinky helyett',
+  hc_share: 'Völgyidőszak aránya',
+  hc_mark: 'küszöb {p} %',
 };

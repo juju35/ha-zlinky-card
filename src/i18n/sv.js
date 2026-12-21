@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Flytta upp ett steg',
   ed_linky_prm: 'HA Linky-mätare (PRM)',
   ed_linky_prm_helper: 'PRM som importeras av HA Linky-appen (14 siffror): kortet läser dess statistik i stället för en ZLinky',
+  hc_share: 'Andel lågpris',
+  hc_mark: 'gräns {p} %',
 };

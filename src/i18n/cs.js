@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Posunout o místo výše',
   ed_linky_prm: 'Elektroměr HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importovaný aplikací HA Linky (14 číslic): karta čte její statistiky místo ZLinky',
+  hc_share: 'Podíl nízkého tarifu',
+  hc_mark: 'práh {p} %',
 };

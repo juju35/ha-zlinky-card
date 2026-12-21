@@ -4,7 +4,7 @@ import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevic
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlSceneSvg } from "./illustrated-header.js";
-import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
+import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakDayShare, zlOffPeakTier, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
 
@@ -305,7 +305,8 @@ export class ZlinkyCard extends HTMLElement {
     var wantCurve = !!(curveId && c.show_graph && !this._compact());
     // With one price per tier, each tier's index in use is fetched too: the cost sums each tier's kWh × its price.
     // In D-1 mode, the tiers are the statistics themselves (no state to check).
-    var tierIds = this._prices().length > 1 && r.ent.energy
+    // In D-1 mode the off-peak tier is fetched on its own too, for the off-peak share tile.
+    var tierIds = (this._prices().length > 1 || this._offPeakTier(r)) && r.ent.energy
       ? (r.linky ? Object.keys(r.ent).filter((t) => t.startsWith('tier'))
         : ZL_TIERS.filter((t) => this._avail(r.ent[t]) && (zlKwh(this._st(r.ent[t])) || 0) > 0)) : [];
     // The cost section also needs this week and last month.
@@ -401,6 +402,27 @@ export class ZlinkyCard extends HTMLElement {
       this._statsBusy = false;
       this._update();
     });
+  }
+
+  // D-1 mode with several statistics: the off-peak one, if any of them is.
+  _offPeakTier(r) {
+    return r.linky && r.linkyIds.length > 1 ? zlOffPeakTier(this._config, r.linkyIds) : null;
+  }
+
+  // This month's off-peak share, against the share of the day the off-peak hours cover (`hc_hours`): above it,
+  // consumption is moved to off-peak hours; at or below it, the off-peak / peak contract hardly pays.
+  _offPeakShareTile(r, lang) {
+    var tier = this._offPeakTier(r);
+    var total = this._stats?.month;
+    var hc = this._stats?.tiers?.month?.[tier];
+    if (!tier || !(total > 0) || hc == null) return '';
+    var share = hc / total;
+    var ranges = zlHcRanges(this._config.hc_hours);
+    var mark = ranges.length ? zlOffPeakDayShare(ranges) : null;
+    var pct = (v) => zlNum(lang, Math.round(v * 100), 0);
+    var note = mark == null ? '' : `<span class="tc${share > mark ? '' : ' low'}">${zlEsc(this._t('hc_mark').replace('{p}', pct(mark)))}</span>`;
+    return `<div class="tile"><span class="tl">${zlEsc(this._t('hc_share'))}</span>` +
+      `<span class="tv">${pct(share)}<small> %</small></span>${note}</div>`;
   }
 
   // Overridden by the mini card.
@@ -769,7 +791,9 @@ export class ZlinkyCard extends HTMLElement {
             `<span class="tv">${v == null ? '—' : `${zlNum(lang, v, v < 100 ? 1 : 0)}<small> kWh</small>`}</span>` +
             (cost ? `<span class="tc">${zlEsc(cost)}</span>` : '') + '</div>';
         });
-      stats = `<div class="tiles">${tiles.join('')}</div>`;
+      var shareTile = r.linky ? this._offPeakShareTile(r, lang) : '';
+      if (shareTile) tiles.push(shareTile);
+      stats = `<div class="tiles${shareTile ? ' four' : ''}">${tiles.join('')}</div>`;
     }
 
     // Meter index: total, tiers in use, injection.
@@ -1160,6 +1184,10 @@ export class ZlinkyCard extends HTMLElement {
       '.tv { font-size: 18px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.tv small, .iv small { font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }' +
       '.tc { font-size: 11px; font-weight: 500; color: var(--zl-green); }' +
+      // Four tiles (the off-peak share added): a row of four on a wide card, two by two beside the big meter or when narrow.
+      '.tiles.four { grid-template-columns: repeat(4, 1fr); } .hero.big > .tiles.four { grid-template-columns: repeat(2, 1fr); }' +
+      '@container (max-width: 420px) { .tiles.four { grid-template-columns: repeat(2, 1fr); } }' +
+      '.tc.low { color: color-mix(in srgb, #e8590c 60%, var(--primary-text-color, #212121)); }' +
       '.section { display: flex; flex-direction: column; gap: 6px; }' +
       '.section-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; text-transform: uppercase;' +
         ' letter-spacing: .04em; color: var(--secondary-text-color); }' +

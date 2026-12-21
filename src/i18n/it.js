@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Sposta su di una posizione',
   ed_linky_prm: 'Contatore HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importato dall\'app HA Linky (14 cifre): la scheda legge le sue statistiche al posto di uno ZLinky',
+  hc_share: 'Quota fuori picco',
+  hc_mark: 'soglia {p} %',
 };

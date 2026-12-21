@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Subir una posición',
   ed_linky_prm: 'Contador HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importado por la app HA Linky (14 dígitos): la tarjeta lee sus estadísticas en lugar de un ZLinky',
+  hc_share: 'Parte valle',
+  hc_mark: 'umbral {p} %',
 };

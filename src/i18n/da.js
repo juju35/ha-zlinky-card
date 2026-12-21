@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Flyt én plads op',
   ed_linky_prm: 'HA Linky-måler (PRM)',
   ed_linky_prm_helper: 'PRM importeret af HA Linky-appen (14 cifre): kortet læser dens statistik i stedet for en ZLinky',
+  hc_share: 'Andel lavlast',
+  hc_mark: 'grænse {p} %',
 };

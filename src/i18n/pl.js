@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Przenieś o pozycję wyżej',
   ed_linky_prm: 'Licznik HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importowany przez aplikację HA Linky (14 cyfr): karta odczytuje jej statystyki zamiast ZLinky',
+  hc_share: 'Udział poza szczytem',
+  hc_mark: 'próg {p} %',
 };

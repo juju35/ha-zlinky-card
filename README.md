@@ -323,6 +323,8 @@ hc_hours: 22:30-06:30     # optional
 
 With several statistics, the n-th one is tier n: one price per tier prices each statistic's kWh at its own price, yesterday and the past months included. A single id works too. The statistic ids are listed in **Developer tools → Statistics**. The example uses the default MyElectricalData prefix. If you changed `statistic_id_prefix`, use your configured prefix instead. The card calculates costs from `price` in this mode and ignores exported cost statistics.
 
+When one of the statistics is off-peak (named so in `tiers`, e.g. *Off-peak* or *Heures creuses*, else an id ending in `_hc`), a fourth tile gives this month's **off-peak share**. With `hc_hours`, it is set against the share of the day the off-peak hours cover (8 h of 24 → *mark 33 %*): above it, in green, consumption is really moved to off-peak hours; at or below it, in orange, the off-peak / peak contract hardly pays.
+
 ## Development
 
 ```bash

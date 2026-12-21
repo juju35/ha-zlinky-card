@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Monter d’un rang',
   ed_linky_prm: 'Compteur HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importé par l\'app HA Linky (14 chiffres) : la carte lit ses statistiques à la place d\'un ZLinky',
+  hc_share: 'Part HC',
+  hc_mark: 'seuil {p} %',
 };

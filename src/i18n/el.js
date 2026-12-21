@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Μετακίνηση μία θέση πάνω',
   ed_linky_prm: 'Μετρητής HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM που εισάγεται από την εφαρμογή HA Linky (14 ψηφία): η κάρτα διαβάζει τα στατιστικά της αντί για ZLinky',
+  hc_share: 'Μερίδιο χαμηλής χρέωσης',
+  hc_mark: 'όριο {p} %',
 };

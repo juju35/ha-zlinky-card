@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Перемістити на одну позицію вище',
   ed_linky_prm: 'Лічильник HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, імпортований застосунком HA Linky (14 цифр): картка читає його статистику замість ZLinky',
+  hc_share: 'Частка нічного тарифу',
+  hc_mark: 'поріг {p} %',
 };

@@ -128,4 +128,6 @@ export default {
   ed_move_up: 'Pomeri za jedno mesto nagore',
   ed_linky_prm: 'HA Linky brojilo (PRM)',
   ed_linky_prm_helper: 'PRM koji uvozi aplikacija HA Linky (14 cifara): kartica čita njenu statistiku umesto ZLinky uređaja',
+  hc_share: 'Udeo jeftine tarife',
+  hc_mark: 'prag {p} %',
 };

@@ -2021,6 +2021,28 @@ test("linky_statistics: one price per statistic prices each one's kWh; a single 
   assert.ok(one.calls.every((c) => (c.statistic_id ? [c.statistic_id] : c.statistic_ids).every((id) => id === MED_HP)));
 });
 
+test("linky_statistics: an off-peak share tile beside this month, against the share of the day off-peak hours cover", async () => {
+  const hass = { language: "en", states: {}, entities: {}, devices: {}, config: { currency: "EUR", time_zone: "UTC" } };
+  const tile = async (config) => {
+    const card = make(ZlinkyCard, { ...hass, callWS: medCalls().callWS }, { linky_statistics: [MED_HC, MED_HP], ...config });
+    await new Promise((r) => setTimeout(r, 10));
+    return card.shadowRoot.innerHTML;
+  };
+  // 60 off-peak kWh of 186 this month: 32 %, above the 25 % that 6 h of 24 stand for.
+  const above = await tile({ hc_hours: "00:00-06:00" });
+  assert.match(above, /class="tiles four"/);
+  assert.match(above, /Off-peak share<\/span><span class="tv">32<small> %<\/small><\/span><span class="tc">mark 25 %/);
+  // Twelve off-peak hours: the 32 % falls short of their 50 %.
+  assert.match(await tile({ hc_hours: "22:00-10:00" }), /<span class="tc low">mark 50 %/);
+  // Without hc_hours the share stands alone; named by `tiers`, the off-peak statistic may come second.
+  const plain = await tile({ tiers: ["Heures pleines", "Heures creuses"] });
+  assert.match(plain, /Off-peak share<\/span><span class="tv">68<small> %<\/small><\/span><\/div>/);
+  // A single statistic has no off-peak tier: three tiles.
+  const single = make(ZlinkyCard, { ...hass, callWS: medCalls().callWS }, { linky_statistics: MED_HP });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.doesNotMatch(single.shadowRoot.innerHTML, /Off-peak share|tiles four/);
+});
+
 test("charter: no filled button, neutral tiles with a 10 px radius", () => {
   const css = cardCss();
   // The card has no action button: its buttons open more-info (index, tiles, rows, reading) and are never filled
