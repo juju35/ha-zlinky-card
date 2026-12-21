@@ -123,6 +123,9 @@ export default {
   last_30d: 'Seneste 30 dage',
   avg_day: 'gns. {v} kWh/dag',
   day_hours: '{d} time for time',
+  ed_data_source: 'Datakilde',
+  ed_linky_statistics: 'Energistatistik',
+  ed_move_up: 'Flyt én plads op',
   ed_linky_prm: 'HA Linky-måler (PRM)',
   ed_linky_prm_helper: 'PRM importeret af HA Linky-appen (14 cifre): kortet læser dens statistik i stedet for en ZLinky',
 };

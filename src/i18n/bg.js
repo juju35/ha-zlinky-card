@@ -123,6 +123,9 @@ export default {
   last_30d: 'Последните 30 дни',
   avg_day: 'ср. {v} kWh/ден',
   day_hours: '{d} час по час',
+  ed_data_source: 'Източник на данни',
+  ed_linky_statistics: 'Енергийна статистика',
+  ed_move_up: 'Преместване с една позиция нагоре',
   ed_linky_prm: 'Електромер HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, импортиран от приложението HA Linky (14 цифри): картата чете неговата статистика вместо ZLinky',
 };

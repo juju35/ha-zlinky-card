@@ -123,6 +123,9 @@ export default {
   last_30d: 'Últimos 30 dias',
   avg_day: 'média {v} kWh/dia',
   day_hours: '{d} hora a hora',
+  ed_data_source: 'Fonte de dados',
+  ed_linky_statistics: 'Estatísticas de energia',
+  ed_move_up: 'Subir uma posição',
   ed_linky_prm: 'Contador HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importado pela app HA Linky (14 dígitos): o cartão lê as suas estatísticas em vez de um ZLinky',
 };

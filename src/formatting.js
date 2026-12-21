@@ -200,9 +200,14 @@ export function zlLinkyId(c) {
 
 // The statistics read in D-1 mode: `linky_statistics` (any energy statistics, e.g. MyElectricalData's off-peak and
 // peak ones, added up), else HA Linky's `linky:<PRM>`; [] when neither is set.
-export function zlLinkyIds(c) {
+export function zlStatisticIds(c) {
   var list = Array.isArray(c?.linky_statistics) ? c.linky_statistics : c?.linky_statistics ? [c.linky_statistics] : [];
   var ids = list.map((x) => String(x ?? '').trim()).filter((x) => x);
+  return [...new Set(ids)];
+}
+
+export function zlLinkyIds(c) {
+  var ids = zlStatisticIds(c);
   if (ids.length) return ids;
   var lk = zlLinkyId(c);
   return lk ? [lk] : [];

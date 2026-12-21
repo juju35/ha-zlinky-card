@@ -123,6 +123,9 @@ export default {
   last_30d: 'Pēdējās 30 dienas',
   avg_day: 'vid. {v} kWh/dienā',
   day_hours: '{d} pa stundām',
+  ed_data_source: 'Datu avots',
+  ed_linky_statistics: 'Enerģijas statistika',
+  ed_move_up: 'Pārvietot vienu vietu uz augšu',
   ed_linky_prm: 'HA Linky skaitītājs (PRM)',
   ed_linky_prm_helper: 'PRM, ko importē lietotne HA Linky (14 cipari): kartīte lasa tās statistiku ZLinky vietā',
 };

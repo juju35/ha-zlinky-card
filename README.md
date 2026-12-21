@@ -173,7 +173,7 @@ entities:
 |---|---|---|---|
 | `device_id` | both | Auto | ZLinky device (the first ZLinky found is used if missing) |
 | `linky_prm` | both | — | [HA Linky](#ha-linky): the 14-digit PRM whose statistics the app imports (`linky:<PRM>`); the card then reads them instead of a ZLinky |
-| `linky_statistics` | both | — | [Other D-1 statistics](#other-d-1-statistics): one or more long-term energy statistic ids, added up, read like HA Linky's (wins over `linky_prm`). With several, the n-th is tier n for [one price per tier](#price-per-tier). YAML only |
+| `linky_statistics` | both | — | [Other D-1 statistics](#other-d-1-statistics): one or more long-term energy statistic ids, added up, read like HA Linky's (wins over `linky_prm`). With several, the n-th is tier n for [one price per tier](#price-per-tier). Available in the visual editor |
 | `entity` | both | — | Any entity of the ZLinky, used to find the device when `device_id` is not set. YAML only (the visual editor sets `device_id` and keeps `entity`) |
 | `name` | both | `Linky` | Card title |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
@@ -303,6 +303,8 @@ Enedis sends a day's data the next morning, so there is no live reading: the pil
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-linky.png" alt="ZLinky card reading the HA Linky statistics, a day opened hour by hour" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-linky-dark.png" alt="ZLinky card reading the HA Linky statistics, dark theme" width="400"> |
 
 ### Other D-1 statistics
+
+In the visual editor of either card, choose **Data source → Energy statistics**. Select one or more statistics or enter their IDs manually. Use **Move up one position** to match the order of the tier names and prices. Duplicate IDs count only once, in first occurrence order.
 
 Another source of the Enedis data, such as [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import), may import it as other long-term statistics — one per tier, e.g. off-peak and peak. List them in `linky_statistics`: the card adds them up and reads them like HA Linky's (*Data D-1*, the meter's screens, the tiles, the 30 daily bars, a day hour by hour, the contract comparison):
 

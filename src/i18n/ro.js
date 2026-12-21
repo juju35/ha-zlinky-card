@@ -123,6 +123,9 @@ export default {
   last_30d: 'Ultimele 30 de zile',
   avg_day: 'medie {v} kWh/zi',
   day_hours: '{d} oră cu oră',
+  ed_data_source: 'Sursa datelor',
+  ed_linky_statistics: 'Statistici de energie',
+  ed_move_up: 'Mută cu o poziție mai sus',
   ed_linky_prm: 'Contor HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importat de aplicația HA Linky (14 cifre): cardul citește statisticile ei în locul unui ZLinky',
 };

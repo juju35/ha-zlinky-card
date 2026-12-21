@@ -123,6 +123,9 @@ export default {
   last_30d: 'Senaste 30 dagarna',
   avg_day: 'snitt {v} kWh/dag',
   day_hours: '{d} timme för timme',
+  ed_data_source: 'Datakälla',
+  ed_linky_statistics: 'Energistatistik',
+  ed_move_up: 'Flytta upp ett steg',
   ed_linky_prm: 'HA Linky-mätare (PRM)',
   ed_linky_prm_helper: 'PRM som importeras av HA Linky-appen (14 siffror): kortet läser dess statistik i stället för en ZLinky',
 };

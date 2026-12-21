@@ -3,7 +3,7 @@
 import { ZLINKY_CARD_VERSION, pickerDefine } from "./card-picker.js";
 import { zlLang, zlT } from "./i18n-helpers.js";
 import { ZL_OVERRIDABLE, ZL_ROLES } from "./entity-discovery.js";
-import { ZL_LOAD_CRITICAL, ZL_LOAD_WARNING } from "./formatting.js";
+import { ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, zlStatisticIds } from "./formatting.js";
 import { ZlinkyCard } from "./base-card.js";
 import { ZlinkyMiniCard } from "./mini-card.js";
 
@@ -17,6 +17,7 @@ export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_title: true, show_s
 export class ZlinkyCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = Object.assign({}, config);
+    this._source = zlStatisticIds(config).length ? 'statistics' : config.linky_prm ? 'prm' : 'device';
     this._render();
   }
 
@@ -34,13 +35,37 @@ export class ZlinkyCardEditor extends HTMLElement {
     return zlLang((this._config?.language) || (this._hass?.language) || 'en');
   }
 
+  _loadStatistics() {
+    if (this._statistics || !this._hass.callWS) return;
+    this._statistics = [];
+    this._hass.callWS({ type: 'recorder/list_statistic_ids', statistic_type: 'sum' }).then((rows) => {
+      this._statistics = rows.filter((r) => r.unit_class === 'energy' || /^(m|k|M|G|T)?Wh$/.test(r.unit_of_measurement))
+        .map((r) => r.statistic_id).sort();
+      if (this._source === 'statistics') this._render();
+    }).catch(() => { this._statistics = null; }); // Manual entry remains available.
+  }
+
   _schema() {
     var t = (k) => zlT(this._lang(), k);
     var mini = this.mini || /-mini-card$/.test(this._config.type || '');
-    return [
-      { name: 'device_id', selector: { device: { filter: [{ manufacturer: 'LiXee' }, { model: 'ZLinky_TIC' }] } } },
-      // HA Linky (no ZLinky): the PRM whose statistics the app imports.
-      { name: 'linky_prm', selector: { text: {} } },
+    var ids = zlStatisticIds(this._config);
+    var live = this._source === 'device';
+    var fields = [
+      { name: 'data_source', required: true, selector: { select: { mode: 'dropdown', options: [
+        { value: 'device', label: 'ZLinky' }, { value: 'prm', label: 'HA Linky (PRM)' },
+        { value: 'statistics', label: t('ed_linky_statistics') },
+      ] } } },
+    ];
+    if (live) fields.push({ name: 'device_id', selector: { device: { filter: [{ manufacturer: 'LiXee' }, { model: 'ZLinky_TIC' }] } } });
+    else if (this._source === 'prm') fields.push({ name: 'linky_prm', selector: { text: {} } });
+    else {
+      this._loadStatistics();
+      fields.push({ name: 'linky_statistics', selector: { select: { multiple: true, custom_value: true, mode: 'dropdown',
+        options: [...new Set(ids.concat(this._statistics || []))] } } });
+      if (ids.length > 1) fields.push({ name: 'move_up', selector: { select: { mode: 'dropdown',
+        options: ids.slice(1).map((id, i) => ({ value: id, label: `${i + 2} ↑ ${id}` })) } } });
+    }
+    var shared = [
       {
         type: 'grid', name: '', schema: [
           { name: 'name', selector: { text: {} } },
@@ -111,6 +136,10 @@ export class ZlinkyCardEditor extends HTMLElement {
         schema: ZL_OVERRIDABLE.map((r) => ({ name: r, selector: { entity: { domain: 'sensor' } } })),
       },
     ];
+    if (live) return fields.concat(shared);
+    var hidden = new Set(['entities', 'load_warning', 'load_critical', 'show_index', 'show_phases', 'show_load_pill', 'power_unit']);
+    return fields.concat(shared.filter((f) => !hidden.has(f.name)).map((f) => f.type === 'grid'
+      ? { ...f, schema: f.schema.filter((item) => !hidden.has(item.name)) } : f).filter((f) => !f.schema || f.schema.length));
   }
 
   _render() {
@@ -132,12 +161,30 @@ export class ZlinkyCardEditor extends HTMLElement {
     var price = this._config.price;
     var sp = this._config.subscribed_power;
     this._form.data = Object.assign({}, ZL_EDITOR_DEFAULTS, this._config,
-      { prices: zlPriceList(price) ? [].concat(price).map(String) : [], subscribed_power_entity: typeof sp === 'string' ? sp : '' });
+      { data_source: this._source, linky_statistics: zlStatisticIds(this._config),
+        prices: zlPriceList(price) ? [].concat(price).map(String) : [], subscribed_power_entity: typeof sp === 'string' ? sp : '' });
   }
 
   _valueChanged(ev) {
     ev.stopPropagation();
     var value = Object.assign({}, ev.detail.value);
+    var source = value.data_source || this._source;
+    delete value.data_source;
+    // Keep the saved configuration intact until a newly selected source has an identifier.
+    if (source !== this._source) {
+      this._source = source;
+      if (source !== 'device') {
+        this._render();
+        return;
+      }
+    }
+    var ids = zlStatisticIds(value);
+    var i = ids.indexOf(value.move_up);
+    if (i > 0) [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+    delete value.move_up;
+    if (source === 'statistics' && ids.length) value.linky_statistics = ids;
+    else delete value.linky_statistics;
+    if (source !== 'prm') delete value.linky_prm;
     // Keep the YAML short: drop options left empty or at their default.
     Object.keys(value).forEach((key) => {
       if (value[key] === '' || value[key] === null || value[key] === undefined) delete value[key];
@@ -170,7 +217,7 @@ export class ZlinkyCardEditor extends HTMLElement {
     this._config = value;
     // A new language option relabels the form; per-tier prices hide the single price field, a subscribed power
     // sensor the number field (and back).
-    if (lang !== this._lang() || wasList !== zlPriceList(value.price) || wasSensor !== (typeof value.subscribed_power === 'string')
+    if (source !== this._form.data.data_source || source === 'statistics' || lang !== this._lang() || wasList !== zlPriceList(value.price) || wasSensor !== (typeof value.subscribed_power === 'string')
       || wasSubSensor !== (typeof value.subscription === 'string')) this._render();
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: value }, bubbles: true, composed: true }));
   }

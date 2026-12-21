@@ -3,7 +3,7 @@
 ## 1.24.0 - 2026-12-21
 
 ### Features
-- `linky_statistics`: read any long-term energy statistics in the D-1 mode of HA Linky, such as MyElectricalData's off-peak and peak ones. The statistics are added up for yesterday, the tiles, the 30 daily bars, a day hour by hour and the contract comparison; with several, the n-th is tier n, so one price per tier prices each one's kWh. YAML only.
+- `linky_statistics`: read any long-term energy statistics in the D-1 mode of HA Linky, such as MyElectricalData's off-peak and peak ones. The statistics are added up for yesterday, the tiles, the 30 daily bars, a day hour by hour and the contract comparison; with several, the n-th is tier n, so one price per tier prices each one's kWh. Available in the visual editor.
 
 ## 1.23.6 - 2026-12-14
 
