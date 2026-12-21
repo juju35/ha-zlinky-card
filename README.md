@@ -26,7 +26,7 @@ Pick the ZLinky, the card finds all its entities by itself. No ZLinky? The card 
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-zlinky-card&category=plugin)
 
-The card opens on an illustrated header (a distribution board feeding a bulb, or fed by a solar panel), with the Linky meter drawn big in the card's body beside the reading and the consumption tiles, its live screen readable (the compact mini card keeps it in its panel on the banner). While the meter is online, it animates: the LED blinks and glows and the current flows along the cable, faster as power rises — to a lit bulb while consuming, back from a solar panel while producing — and a contactor shows off-peak (moon) or peak (sun) hours. The header icon takes the status color, and the scene turns to night after sunset or with Home Assistant's dark mode. It settles to a still card when offline (and honours `prefers-reduced-motion`).
+The card opens on an illustrated header (a distribution board feeding a bulb, or fed by a solar panel), with the Linky meter drawn big in the card's body beside the reading and the consumption tiles, its live screen readable (smaller, beside the reading, on the compact mini card). While the meter is online, it animates: the LED blinks and glows and the current flows along the cable, faster as power rises — to a lit bulb while consuming, back from a solar panel while producing — and a contactor shows off-peak (moon) or peak (sun) hours. The header icon takes the status color, and the scene turns to night after sunset or with Home Assistant's dark mode. It settles to a still card when offline (and honours `prefers-reduced-motion`).
 
 | | Light | Dark |
 |---|---|---|
@@ -61,7 +61,7 @@ The card opens on an illustrated header (a distribution board feeding a bulb, or
 - Contract comparison: your last 12 months of hourly consumption priced as Base and as Off-peak / Peak, with your prices and off-peak hours — which contract would have cost less, and by how much
 - Meter index, the tiers in use (off-peak / peak, Tempo… named as you like) and the injection index when you produce
 - Three-phase details on three-phase meters: apparent power (VA) and voltage per phase with the standard TIC (`SINSTS1`–`SINSTS3`), else current per phase, currents only with the historic TIC (`IINST1`–`IINST3`)
-- An illustrated, animated header (consuming / producing / off-peak and peak states, day and night) and the Linky meter drawn big in the body (its screen shows the live power, its LED blinks faster as the load rises); the compact mini card keeps the meter in its panel on the banner
+- An illustrated, animated header (consuming / producing / off-peak and peak states, day and night) and the Linky meter drawn big in the body (its screen shows the live power, its LED blinks faster as the load rises); the compact mini card draws it smaller, beside the reading
 - HA Linky mode (no ZLinky): the statistics imported by the [HA Linky](https://github.com/bokub/ha-linky) app, the day after — yesterday on the meter, this week / this month / last month, the cost, the last 30 days as bars and any day hour by hour; the same from any other energy statistics, such as [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_new)'s off-peak and peak ones, added up
 - Tap any value to open its history
 - Visual editor in the dashboard UI (no YAML needed)
@@ -134,9 +134,9 @@ type: custom:zlinky-mini-card
 subscribed_power: 9
 ```
 
-The mini card shows the meter, the live power, the load gauge, today's consumption (hidden with `show_stats: false`) and, on a Tempo contract, today's and tomorrow's colors as two dots (hidden with `show_tempo: false`). The detail button (top right) unfolds the full card; a click anywhere else on the page folds it back. It takes the same options as the full card, plus `zoom`.
+The mini card shows, under its header, the meter and beside it the live power, the load gauge, today's consumption (hidden with `show_stats: false`) and, on a Tempo contract, today's and tomorrow's colors as two dots (hidden with `show_tempo: false`). The detail button (top right) unfolds the full card; a click anywhere else on the page folds it back. It takes the same options as the full card, plus `zoom`.
 
-In the Sections view, the mini card fits 6 columns (half a section, down to about 156 px on a phone): on a narrow card the banner keeps only the meter in its panel (and, narrowest, drops the round icon), the reading scales down, today's line wraps and the status pill keeps its colored dot only (the status stays in its tooltip). The full card needs 9 columns at least.
+In the Sections view, the mini card fits 6 columns (half a section, down to about 156 px on a phone): on a narrow card the banner keeps only the distribution board (and, narrowest, drops the round icon), the meter and the reading scale down, today's line and the Tempo dots go under them at full width and the status pill keeps its colored dot only (the status stays in its tooltip). The full card needs 9 columns at least.
 
 | Mini card, 180 px | Dark theme |
 |---|---|
@@ -182,7 +182,7 @@ entities:
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
 | `icon` | both | Illustration | Replaces the meter illustration with an icon (with the classic header) |
-| `illustration` | both | `true` | Illustrated header: a 90 px banner with the consuming / producing / off-peak and peak states, the meter big in the body (in its panel on the compact mini card's banner). `false` keeps the classic header, the meter beside the reading. Set from the visual editor too (both cards) |
+| `illustration` | both | `true` | Illustrated header: a 90 px banner with the consuming / producing / off-peak and peak states, the meter in the body, big on the full card. `false` keeps the classic header, the meter beside the reading. Set from the visual editor too (both cards) |
 | `illustration_theme` | both | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night`. Set from the visual editor too (both cards) |
 | `subscribed_power` | both | `6` | Subscribed power for the load gauge: a number in kVA, or a sensor giving it (in kVA, or in A like the historic TIC's `ISOUSC`: 1 A = 0.2 kVA, per phase on a three-phase meter so 1 A = 0.6 kVA there). In the visual editor, the **Subscribed power sensor** field replaces the number |
 | `load_warning` | both | `50` | Share of the subscribed power (%) from which the load is moderate (orange) |
@@ -200,7 +200,7 @@ entities:
 | `show_tempo` | both | `true` | Tempo colors, or Zen Flex day types, of today and tomorrow (only on those contracts; two dots on the mini card) |
 | `show_load_pill` | both | `true` | Load status pill at the top right of the header (Low / Moderate / High load). `false` hides it. Set from the visual editor too |
 | `power_unit` | both | `VA` | Label of the apparent-power unit, on the big readout and the drawn meter (e.g. `W` to read it as watts). Only relabels the unit — the value stays the meter's apparent power (`SINSTS` / `PAPP`), with no conversion |
-| `meter_size` | both | `100` | Size of the drawn meter illustration, as a percentage of its default (50–250). Raise it to make the on-screen readout easier to read; on the compact mini card's banner the banner grows with it above 100. Set from the visual editor too (both cards) |
+| `meter_size` | both | `100` | Size of the drawn meter illustration, as a percentage of its default (50–250). Raise it to make the on-screen readout easier to read; on the compact mini card the meter takes at most 40 % of the width. Set from the visual editor too (both cards) |
 | `power_tap_action` | both | `more-info` | Tap on the big power readout. `none` disables it (it stops opening the more-info dialog). YAML only |
 | `intensity_tap_action` | full | `more-info` | Tap on the current (intensity) chip. `none` disables it (it stops opening the more-info dialog). YAML only |
 | `compare_base` / `compare_hc` / `compare_hp` | full | — | The Base price and the Off-peak and Peak prices per kWh, for the [contract comparison](#contract-comparison) (all three and `hc_hours` turn it on) |

@@ -104,7 +104,7 @@ export class ZlinkyCardEditor extends HTMLElement {
           { name: 'show_load_pill', selector: { boolean: {} } },
         ].concat(mini ? [{ name: 'zoom', selector: { boolean: {} } }] : []),
       },
-      // Illustrated header (both cards): the meter in its panel on a banner, day or night.
+      // Illustrated header (both cards): a 90 px banner, day or night.
       {
         type: 'grid', name: '', schema: [
           { name: 'illustration', selector: { boolean: {} } },

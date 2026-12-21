@@ -811,13 +811,8 @@ test("focus ring: the generic button rule does not square off the round detail b
   assert.match(rules(css, ".chip"), /border-radius: 12px/);
 });
 
-test("banner: the meter stands on the strip clear of the banner's top; cost rows are flush with the card", () => {
+test("cost rows are flush with the card", () => {
   const css = cardCss();
-  const pic = rules(css, "ha-card .banner .picture");
-  const h = Number(/height: calc\(([\d.]+)px/.exec(pic)[1]);
-  const lift = Number(/bottom: calc\(10px - ([\d.]+)px/.exec(pic)[1]);
-  // 80 px of wall above the 10 px strip: the meter's top stays at least 4 px under the banner's top.
-  assert.ok(80 - (h - lift) >= 4, `meter top margin ${80 - (h - lift)} px`);
   assert.match(rules(css, ".section > .row"), /padding: 2px 0/);
 });
 
@@ -864,7 +859,7 @@ test("mini card: the detail button sits in the banner's top right corner, out of
     const card = make(ZlinkyMiniCard, zhaHass(), { language: "en" });
     if (zoomed) card._setZoom(true);
     const html = card.shadowRoot.innerHTML;
-    assert.match(html, zoomed ? /class="banner zl-cons bare zbtn"/ : /class="banner zl-cons zbtn"/);
+    assert.match(html, /class="banner zl-cons zbtn"/);
     assert.match(html, new RegExp(`<\\/div><\\/div><button class="zoom" data-action="zoom"[^>]*><ha-icon icon="mdi:arrow-${zoomed ? "collapse" : "expand"}"><\\/ha-icon><\\/button><\\/div>`));
     const zoom = rules(html, ".banner > .zoom");
     assert.match(zoom, /position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px;/);
@@ -891,7 +886,10 @@ test("narrow mini card: the meter shrinks, the reading ellipsizes and today's li
   assert.doesNotMatch(rules(css, ".line > span"), /nowrap/);
   assert.match(rules(css, ".big .val"), /text-overflow: ellipsis/);
   assert.match(rules(css, ".big .val"), /font-size: clamp\(/);
-  assert.match(css, /@container \(max-width: \d+px\) \{[^@]*ha-card\.mini \.picture \{ width: calc\(\d+px \* var\(--zl-ms, 1\)\); height: calc\(\d+px \* var\(--zl-ms, 1\)\); \}/);
+  assert.match(css, /@container \(max-width: \d+px\) \{[^@]*ha-card\.mini \.picture \{ width: min\(calc\(\d+px \* var\(--zl-ms, 1\)\), 40cqi\); \}/);
+  // Today's line takes the full width under the meter.
+  assert.match(html, /<\/div><div class="extra"><div class="line">/);
+  assert.match(css, /@container \(max-width: 260px\) \{ ha-card\.mini \.content \{ grid-template-areas: "pic info" "extra extra";/);
 });
 
 test("meter_size scales the illustration via --zl-ms, default stays implicit and out-of-range clamps", () => {
@@ -1726,24 +1724,18 @@ test("editor: tarif_edf toggle, off by default and not written", () => {
 
 // ── Illustrated header ───────────────────────────────────────────────────────
 
-test("illustrated header: the full card and the unfolded mini card draw the meter big in the body, the compact mini card in its panel on the banner", () => {
+test("illustrated header: the meter is drawn in the body, big on the full card and the unfolded mini card, beside the reading on the compact mini card", () => {
   for (const Card of [ZlinkyCard, ZlinkyMiniCard]) {
     const html = make(Card, zhaHass(), { language: "en" }).shadowRoot.innerHTML;
     assert.match(html, /icon="mdi:flash"/);
     // The meter is drawn once.
     assert.equal(html.match(/class="picture/g).length, 1);
-    if (Card === ZlinkyMiniCard) {
-      assert.match(html, /<div class="banner zl-cons zbtn"><svg class="zl-scene"/);
-      assert.match(html, /<div class="ground"><\/div><div class="picture live/);
-      assert.match(html, /class="zl-gtl"/);
-    } else {
-      // The banner draws the distribution board and the bulb (no meter), the meter is the hero's picture, the
-      // consumption tiles beside it.
-      assert.match(html, /<div class="banner zl-cons bare"><svg class="zl-scene"/);
-      assert.match(html, /<g class="zl-board"><rect class="zl-gtl"/);
-      assert.match(html, /<g class="zl-load" transform="translate\(18 0\)">/);
-      assert.match(html, /<div class="hero big"><div class="picture live/);
-    }
+    // The banner draws the distribution board and the bulb (no meter); the meter is under it, the readings beside it.
+    const mini = Card === ZlinkyMiniCard;
+    assert.match(html, mini ? /<div class="banner zl-cons zbtn"><svg class="zl-scene"/ : /<div class="banner zl-cons"><svg class="zl-scene"/);
+    assert.match(html, /<g class="zl-board"><rect class="zl-gtl"/);
+    assert.match(html, /<g class="zl-load" transform="translate\(18 0\)">/);
+    assert.match(html, mini ? /<div class="content"><div class="picture live/ : /<div class="hero big"><div class="picture live/);
     for (const config of [{ illustration: false }, { icon: "mdi:home" }]) {
       const classic = make(Card, zhaHass(), { language: "en", ...config }).shadowRoot.innerHTML;
       assert.doesNotMatch(classic, /class="banner/);
@@ -1753,12 +1745,11 @@ test("illustrated header: the full card and the unfolded mini card draw the mete
   const mini = make(ZlinkyMiniCard, zhaHass(), { language: "en" });
   mini._setZoom(true);
   const unfolded = mini.shadowRoot.innerHTML;
-  assert.match(unfolded, /<div class="banner zl-cons bare zbtn">/);
+  assert.match(unfolded, /<div class="banner zl-cons zbtn">/);
   assert.match(unfolded, /<div class="hero big"><div class="picture live/);
   assert.equal(unfolded.match(/class="picture/g).length, 1);
   const css = cardCss();
-  assert.match(rules(css, ".banner"), /height: calc\(10px \+ 80px \* max\(1, var\(--zl-ms, 1\)\)\)/);
-  assert.match(css, /\.banner\.bare \{ height: 90px; \}/);
+  assert.match(rules(css, ".banner"), /height: 90px/);
   assert.match(rules(css, ".banner .ground"), /height: 10px/);
   // Big in the body: 110 to 165 px wide (about 36 % of the card), times meter_size; the reading and the tiles beside it,
   // the tiles below on a narrow card.
@@ -1771,7 +1762,7 @@ test("illustrated header: producing, off-peak / peak and offline states", () => 
   const p = "sensor.lixee_zlinky_tic_";
   const hass = zhaHass({ extra: { [`${p}ptec`]: st("HC..") } });
   let html = make(ZlinkyCard, hass, { language: "en" }).shadowRoot.innerHTML;
-  assert.match(html, /class="banner zl-cons zl-hc bare"/);
+  assert.match(html, /class="banner zl-cons zl-hc"/);
   assert.match(html, /<div class="sub" title="Off-peak">Off-peak<\/div>/);
   // Unfolded, the mini card's subtitle does not repeat the reading either.
   const mini = make(ZlinkyMiniCard, hass, { language: "en" });
@@ -1779,27 +1770,27 @@ test("illustrated header: producing, off-peak / peak and offline states", () => 
   assert.match(mini.shadowRoot.innerHTML, /<div class="sub" title="Off-peak">Off-peak<\/div>/);
   assert.match(html, /class="zl-moon"/);
   hass.states[`${p}ptec`] = st("HPJR");
-  assert.match(make(ZlinkyCard, hass, { language: "en" }).shadowRoot.innerHTML, /class="banner zl-cons zl-hp bare"/);
+  assert.match(make(ZlinkyCard, hass, { language: "en" }).shadowRoot.innerHTML, /class="banner zl-cons zl-hp"/);
   // A negative active power: producing, in green, the solar panel instead of the bulb.
   const prod = zhaHass();
   prod.states[`${p}puissance`] = st("-900", { device_class: "power", unit_of_measurement: "W" });
   html = make(ZlinkyCard, prod, { language: "en" }).shadowRoot.innerHTML;
-  assert.match(html, /class="banner zl-prod bare"/);
+  assert.match(html, /class="banner zl-prod"/);
   assert.match(html, /title="Producing"/);
   assert.match(html, /class="zl-panel"/);
   assert.match(html, /--zl-color: var\(--success-color/);
   // The injection index rising also means producing.
   const inj = zhaHass();
   const card = make(ZlinkyCard, inj, { language: "en" });
-  assert.match(card.shadowRoot.innerHTML, /class="banner zl-cons bare"/);
+  assert.match(card.shadowRoot.innerHTML, /class="banner zl-cons"/);
   inj.states[`${p}summation_received`] = st("0.4", { device_class: "energy", unit_of_measurement: "kWh" });
   card.hass = { ...inj, states: { ...inj.states } };
-  assert.match(card.shadowRoot.innerHTML, /class="banner zl-prod bare"/);
+  assert.match(card.shadowRoot.innerHTML, /class="banner zl-prod"/);
   // Offline: no flow, the icon in grey.
   const off = zhaHass();
   for (const id of Object.keys(off.states)) if (id.includes("zlinky")) off.states[id] = st("unavailable");
   html = make(ZlinkyCard, off, { language: "en" }).shadowRoot.innerHTML;
-  assert.match(html, /class="banner zl-off bare"/);
+  assert.match(html, /class="banner zl-off"/);
   assert.doesNotMatch(html, /class="zl-flow"/);
   assert.match(html, /--zl-color: var\(--disabled-text-color/);
 });

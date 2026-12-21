@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.26.0 - 2026-12-22
+
+### Features
+- Mini card: the Linky meter moves from the banner to the card's body, at the left of the reading, the load gauge, today's line and the Tempo dots, its screen easier to read. The banner draws the distribution board, the bulb (or the solar panel) and the off-peak / peak contactor, like the full card's. On a narrow card, today's line and the Tempo dots take the full width under the meter.
+- Mini card: `meter_size` scales the meter in the body, up to 40 % of the card's width; the banner keeps its 90 px.
+
 ## 1.25.0 - 2026-12-21
 
 ### Features
