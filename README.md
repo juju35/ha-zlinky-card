@@ -59,7 +59,7 @@ The card opens on an illustrated header (a distribution board feeding a bulb, or
 - Meter index, the tiers in use (off-peak / peak, Tempo… named as you like) and the injection index when you produce
 - Three-phase details on three-phase meters: apparent power (VA) and voltage per phase with the standard TIC (`SINSTS1`–`SINSTS3`), else current per phase, currents only with the historic TIC (`IINST1`–`IINST3`)
 - An illustrated, animated header (consuming / producing / off-peak and peak states, day and night) and the Linky meter drawn big in the body (its screen shows the live power, its LED blinks faster as the load rises); the compact mini card keeps the meter in its panel on the banner
-- HA Linky mode (no ZLinky): the statistics imported by the [HA Linky](https://github.com/bokub/ha-linky) app, the day after — yesterday on the meter, this week / this month / last month, the cost, the last 30 days as bars and any day hour by hour
+- HA Linky mode (no ZLinky): the statistics imported by the [HA Linky](https://github.com/bokub/ha-linky) app, the day after — yesterday on the meter, this week / this month / last month, the cost, the last 30 days as bars and any day hour by hour; the same from any other energy statistics, such as [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import)'s off-peak and peak ones, added up
 - Tap any value to open its history
 - Visual editor in the dashboard UI (no YAML needed)
 - English, French, German, Spanish, Serbian (Cyrillic and Latin), Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, follows the Home Assistant language
@@ -73,6 +73,7 @@ The card opens on an illustrated header (a distribution board feeding a bulb, or
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zha.png" alt="" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/) (built in) | The ZLinky_TIC entities, English or French entity ids |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/zigbee2mqtt.png" alt="" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/ZLinky_TIC.html) | The ZLinky_TIC entities, by their TIC labels |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/ha-linky.png" alt="" width="16"> [HA Linky](https://github.com/bokub/ha-linky) (app, `linky_prm`) | The `linky:<PRM>` statistics (and `linky:<PRM>_cost`) it imports from Enedis, the day after — no entity, no live data — see [HA Linky](#ha-linky) |
+| [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (or any other source, `linky_statistics`) | Any long-term energy statistics, such as its off-peak and peak ones, added up, the day after — see [Other D-1 statistics](#other-d-1-statistics) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/images/tarif_edf.png" alt="" width="16"> [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) (optional, `tarif_edf: true`) | The prices per kWh (Base, Off-peak / Peak or Tempo), the subscribed power and the Tempo colors — see [Tarif EDF](#tarif-edf) |
 
 ZHA and Zigbee2MQTT expose the same data to the cards: live power, current and voltage, load against the subscribed power, consumption and cost from the long-term statistics, meter index and tiers, injection, three-phase details.
@@ -80,7 +81,7 @@ ZHA and Zigbee2MQTT expose the same data to the cards: live power, current and v
 ## Prerequisites
 
 - Home Assistant 2024.8 or later
-- A ZLinky_TIC paired with ZHA or Zigbee2MQTT, or the [HA Linky](https://github.com/bokub/ha-linky) app syncing your meter
+- A ZLinky_TIC paired with ZHA or Zigbee2MQTT, or the [HA Linky](https://github.com/bokub/ha-linky) app syncing your meter, or other long-term energy statistics of your meter (such as [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import)'s)
 - The consumption tiles use the recorder's statistics: the energy sensors need a `state_class` (the ZLinky's have one). The curve uses the power sensor's statistics too, or, when it has none, its state history from the recorder
 
 <!-- ha-marketplace:exclude-start -->
@@ -172,6 +173,7 @@ entities:
 |---|---|---|---|
 | `device_id` | both | Auto | ZLinky device (the first ZLinky found is used if missing) |
 | `linky_prm` | both | — | [HA Linky](#ha-linky): the 14-digit PRM whose statistics the app imports (`linky:<PRM>`); the card then reads them instead of a ZLinky |
+| `linky_statistics` | both | — | [Other D-1 statistics](#other-d-1-statistics): one or more long-term energy statistic ids, added up, read like HA Linky's (wins over `linky_prm`). With several, the n-th is tier n for [one price per tier](#price-per-tier). YAML only |
 | `entity` | both | — | Any entity of the ZLinky, used to find the device when `device_id` is not set. YAML only (the visual editor sets `device_id` and keeps `entity`) |
 | `name` | both | `Linky` | Card title |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
@@ -299,6 +301,22 @@ Enedis sends a day's data the next morning, so there is no live reading: the pil
 | HA Linky | HA Linky, dark theme |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-linky.png" alt="ZLinky card reading the HA Linky statistics, a day opened hour by hour" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-linky-dark.png" alt="ZLinky card reading the HA Linky statistics, dark theme" width="400"> |
+
+### Other D-1 statistics
+
+Another source of the Enedis data, such as [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import), may import it as other long-term statistics — one per tier, e.g. off-peak and peak. List them in `linky_statistics`: the card adds them up and reads them like HA Linky's (*Data D-1*, the meter's screens, the tiles, the 30 daily bars, a day hour by hour, the contract comparison):
+
+```yaml
+type: custom:zlinky-card
+linky_statistics:
+  - myelectricaldata:consumption_12345678901234_hc
+  - myelectricaldata:consumption_12345678901234_hp
+tiers: [Off-peak, Peak]
+price: [0.1635, 0.2081]   # optional: one price per statistic, in the same order
+hc_hours: 22:30-06:30     # optional
+```
+
+With several statistics, the n-th one is tier n: one price per tier prices each statistic's kWh at its own price, yesterday and the past months included. A single id works too. The statistic ids are listed in **Developer tools → Statistics**. There is no own cost statistic in this mode (`price` gives the cost).
 
 ## Development
 
