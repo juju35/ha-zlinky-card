@@ -4,7 +4,7 @@ import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevic
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlSceneSvg } from "./illustrated-header.js";
-import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyId, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlPct, zlPower, zlRows, zlSpark, zlTimeFmt } from "./formatting.js";
+import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
 
@@ -143,11 +143,16 @@ export class ZlinkyCard extends HTMLElement {
 
   _resolve() {
     var hass = this._hass, c = this._config;
-    // HA Linky: no device and no entity, the statistics stand for the total index.
-    var lk = zlLinkyId(c);
-    if (lk) {
+    // D-1 mode (HA Linky, or `linky_statistics`): no device and no entity, the statistics stand for the total index.
+    // With several statistics, the n-th stands for the n-th tier (MyElectricalData's off-peak and peak ones).
+    var ids = zlLinkyIds(c);
+    if (ids.length) {
+      var lk = ids.join(',');
       if (this._resolved?.config === c && this._resolved.r.linky === lk) return this._resolved.r;
-      var rl = { deviceId: null, ent: { energy: lk }, n: 0, linky: lk };
+      var linkyEnt = { energy: ids[0] };
+      if (ids.length > 1) ids.forEach((id, i) => { linkyEnt[`tier${i + 1}`] = id; });
+      // Only HA Linky has its own cost statistic (`linky:<PRM>_cost`).
+      var rl = { deviceId: null, ent: linkyEnt, n: 0, linky: lk, linkyIds: ids, linkyCost: !zlStatisticIds(c).length };
       this._resolved = { reg: hass.entities, config: c, n: 0, r: rl };
       return rl;
     }
@@ -247,17 +252,17 @@ export class ZlinkyCard extends HTMLElement {
   _fetchCompare(r) {
     var hass = this._hass;
     if (!hass.callWS || !r.ent.energy || !this._compareOn() || this._cmpBusy) return;
-    var key = r.ent.energy;
+    var key = r.linky || r.ent.energy;
+    var ids = r.linkyIds || [r.ent.energy];
     if (this._cmpKey === key && Date.now() - (this._cmpAt || 0) < ZL_COMPARE_REFRESH) return;
     this._cmpBusy = true;
     this._cmpKey = key;
     this._cmpAt = Date.now();
-    hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: [key], period: 'hour', types: ['change'],
+    hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: ids, period: 'hour', types: ['change'],
       start_time: new Date(Date.now() - ZL_COMPARE_DAYS * 86400000).toISOString(), units: { energy: 'kWh' } })
       .then((x) => {
         if (this._cmpKey !== key) return;
-        this._cmp = (x?.[key] || []).map((p) => ({ start: typeof p.start === 'number' ? p.start : Date.parse(p.start), kwh: Number(p.change) }))
-          .filter((p) => Number.isFinite(p.start) && Number.isFinite(p.kwh) && p.kwh >= 0);
+        this._cmp = zlSumRows(x, ids);
         this._cmpVer = (this._cmpVer || 0) + 1;
       })
       .catch(() => { this._cmpAt = Date.now() - ZL_COMPARE_REFRESH + ZL_STATS_RETRY; })
@@ -299,17 +304,18 @@ export class ZlinkyCard extends HTMLElement {
     // card, or the mini once unfolded. The flag is part of the key, so unfolding refetches at once.
     var wantCurve = !!(curveId && c.show_graph && !this._compact());
     // With one price per tier, each tier's index in use is fetched too: the cost sums each tier's kWh × its price.
+    // In D-1 mode, the tiers are the statistics themselves (no state to check).
     var tierIds = this._prices().length > 1 && r.ent.energy
-      ? ZL_TIERS.filter((t) => this._avail(r.ent[t]) && (zlKwh(this._st(r.ent[t])) || 0) > 0) : [];
+      ? (r.linky ? Object.keys(r.ent).filter((t) => t.startsWith('tier'))
+        : ZL_TIERS.filter((t) => this._avail(r.ent[t]) && (zlKwh(this._st(r.ent[t])) || 0) > 0)) : [];
     // The cost section also needs this week and last month.
     var costOn = this._costOn() && !!r.ent.energy;
-    var key = `${r.ent.energy}|${curveId}|${wantCurve ? 1 : 0}|${tierIds.join(',')}|${costOn ? 1 : 0}`;
-    var fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
+    var key = `${r.linky || r.ent.energy}|${curveId}|${wantCurve ? 1 : 0}|${tierIds.join(',')}|${costOn ? 1 : 0}`;
     var lk = r.linky;
     // HA Linky: the 30 daily bars, on the full card (or the mini once unfolded) with `show_graph`.
     var wantDays = !!(lk && c.show_graph && !this._compact());
-    key += `|${wantDays ? 1 : 0}`;
-    fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
+    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}`;
+    var fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
     // Nothing to fetch when neither the tiles (or the mini's "today" line), the cost section nor the curve are shown.
     // HA Linky always fetches: its meter screens and its main reading are statistics too.
     if (fresh || !(lk || c.show_stats || costOn || wantCurve)) return;
@@ -317,11 +323,10 @@ export class ZlinkyCard extends HTMLElement {
     this._statsKey = key;
     this._statsAt = Date.now();
     var failed = false;
-    var change = (period, offset, id = r.ent.energy) => (id
-      ? hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: id,
-        calendar: { period: period, offset: offset }, types: ['change'], units: { energy: 'kWh' } })
-        .then((x) => (x?.change != null ? Number(x.change) : null)).catch(() => { failed = true; return null; })
-      : Promise.resolve(null));
+    // A missing change is valid for a sparse tier. A failed request invalidates the whole period.
+    var change = (period, offset, id) => hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: id,
+      calendar: { period: period, offset: offset }, types: ['change'], units: { energy: 'kWh' } })
+      .then((x) => (x?.change != null ? Number(x.change) : null));
     var curve = wantCurve
       ? hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: [curveId], period: '5minute', types: ['mean', 'max'],
         start_time: new Date(Date.now() - 24 * 3600000).toISOString() })
@@ -344,33 +349,40 @@ export class ZlinkyCard extends HTMLElement {
       : [['today', 'day', 0], ['yesterday', 'day', -1], ['month', 'month', 0]]
         .concat(costOn ? [['week', 'week', 0], ['last_month', 'month', -1]] : []);
     var names = periods.map((p) => p[0]);
-    // Per period, each tier's kWh ({ tier1: 1.2, tier2: 3.4 }), or null when one of them is missing.
-    var split = (p) => Promise.all(tierIds.map((t) => change(p[1], p[2], r.ent[t]))).then((v) => {
-      if (!tierIds.length || v.some((x) => x == null)) return null;
-      var o = {};
-      tierIds.forEach((t, i) => { o[t] = v[i]; });
-      return o;
+    // In D-1 mode the same readings drive both consumption and per-tier pricing.
+    var readings = periods.map(([, period, offset]) => {
+      var read = (id) => change(period, offset, id);
+      var missing = () => { failed = true; return null; };
+      var values = lk ? Promise.all(r.linkyIds.map(read)).catch(missing) : null;
+      var total = lk ? values.then((v) => v && zlSumKnown(v)) : r.ent.energy ? read(r.ent.energy).catch(missing) : Promise.resolve(null);
+      var tiers = values || Promise.all(tierIds.map((t) => read(r.ent[t]))).catch(missing);
+      return Promise.all([total, tiers]).then(([kwh, v]) => {
+        var split = null;
+        if (tierIds.length && v && v.every((x) => x != null)) {
+          split = {};
+          tierIds.forEach((t, i) => { split[t] = v[i]; });
+        }
+        return { kwh, split };
+      });
     });
     // HA Linky's own cost statistic (€ per period), when the app prices the data; missing is not a failure.
-    var costs = lk
-      ? Promise.all(periods.map((p) => hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: `${lk}_cost`,
+    var costs = r.linkyCost
+      ? Promise.all(periods.map((p) => hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: `${r.ent.energy}_cost`,
         calendar: { period: p[1], offset: p[2] }, types: ['change'] })
         .then((x) => (x?.change != null ? Number(x.change) : null)).catch(() => null)))
       : Promise.resolve([]);
     var days = wantDays
-      ? hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: [lk], period: 'day', types: ['change'],
+      ? hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: r.linkyIds, period: 'day', types: ['change'],
         start_time: new Date(Date.now() - (ZL_LINKY_DAYS + 2) * 86400000).toISOString(), units: { energy: 'kWh' } })
-        .then((x) => zlRows(x?.[lk]).slice(-ZL_LINKY_DAYS)).catch(() => { failed = true; return []; })
+        .then((x) => zlSumRows(x, r.linkyIds).slice(-ZL_LINKY_DAYS)).catch(() => { failed = true; return []; })
       : Promise.resolve([]);
-    Promise.all(periods.map((p) => change(p[1], p[2])).concat([curve], periods.map(split), [costs, days])).then((res) => {
-      // A reply for a previous config (setConfig while in flight) is dropped: the next update refetches.
+    Promise.all([Promise.all(readings), curve, costs, days]).then(([rows, points, amounts, bars]) => {
       if (this._statsKey !== key) return;
-      var n = names.length;
-      var next = { key: key, curve: res[n], tiers: {}, costs: {}, days: res[2 * n + 2] };
+      var next = { key: key, curve: points, tiers: {}, costs: {}, days: bars };
       names.forEach((k, i) => {
-        next[k] = res[i];
-        next.tiers[k] = res[n + 1 + i];
-        next.costs[k] = res[2 * n + 1][i] ?? null;
+        next[k] = rows[i].kwh;
+        next.tiers[k] = rows[i].split;
+        next.costs[k] = amounts[i] ?? null;
       });
       var prev = this._stats;
       // On a partial failure, keep the previous values of the same query rather than falling back to "—".
@@ -437,7 +449,7 @@ export class ZlinkyCard extends HTMLElement {
       .filter(([, v]) => v != null).map(([l, v]) => ({ l, v: num(v).replace(/[\s  ]/g, ''), u: 'kWh' }));
     return {
       c, ent: r.ent, lang, name, online, linky: true, watts: null, va: null, main: null, mainUnit: 'kWh',
-      subscribed: this._subscribed(), pct: null, level, sub: 'HA Linky', tariff: '', producing: false, period: null,
+      subscribed: this._subscribed(), pct: null, level, sub: r.linkyCost ? 'HA Linky' : 'Linky', tariff: '', producing: false, period: null,
       color: ZL_LOAD_COLORS[level],
       statusText: this._t(online ? 'linky_d1' : 'offline'),
       mainText: s.yesterday != null ? `${num(s.yesterday)} kWh` : '—',
@@ -862,15 +874,15 @@ export class ZlinkyCard extends HTMLElement {
 
   // One day's hourly kWh from the HA Linky statistics, up to the next day's start (a DST day has 23 or 25 hours).
   _fetchHours(start) {
-    var id = this._r?.linky;
-    if (!id || !this._hass?.callWS) return;
+    var ids = this._r?.linkyIds;
+    if (!ids || !this._hass?.callWS) return;
     var days = this._stats?.days || [];
     var i = days.findIndex((d) => d.start === start);
     var end = days[i + 1]?.start ?? start + 86400000;
     this._hours = { start, list: null };
-    this._hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: [id], period: 'hour', types: ['change'],
+    this._hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: ids, period: 'hour', types: ['change'],
       start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(), units: { energy: 'kWh' } })
-      .then((x) => zlRows(x?.[id]).filter((h) => h.start >= start && h.start < end))
+      .then((x) => zlSumRows(x, ids).filter((h) => h.start >= start && h.start < end))
       .catch(() => [])
       .then((list) => {
         if (this._hours?.start !== start) return;

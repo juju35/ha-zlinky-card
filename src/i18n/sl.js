@@ -123,6 +123,9 @@ export default {
   last_30d: 'Zadnjih 30 dni',
   avg_day: 'povp. {v} kWh/dan',
   day_hours: '{d} po urah',
+  ed_data_source: 'Vir podatkov',
+  ed_linky_statistics: 'Statistika energije',
+  ed_move_up: 'Premakni za eno mesto navzgor',
   ed_linky_prm: 'Števec HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, ki ga uvozi aplikacija HA Linky (14 števk): kartica bere njeno statistiko namesto ZLinky',
 };

@@ -123,6 +123,9 @@ export default {
   last_30d: 'Posledných 30 dní',
   avg_day: 'priem. {v} kWh/deň',
   day_hours: '{d} po hodinách',
+  ed_data_source: 'Zdroj údajov',
+  ed_linky_statistics: 'Štatistiky energie',
+  ed_move_up: 'Posunúť o miesto vyššie',
   ed_linky_prm: 'Elektromer HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM importovaný aplikáciou HA Linky (14 číslic): karta číta jej štatistiky namiesto ZLinky',
 };

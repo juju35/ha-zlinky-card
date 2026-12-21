@@ -123,6 +123,9 @@ export default {
   last_30d: 'Utolsó 30 nap',
   avg_day: 'átl. {v} kWh/nap',
   day_hours: '{d} óránként',
+  ed_data_source: 'Adatforrás',
+  ed_linky_statistics: 'Energiastatisztikák',
+  ed_move_up: 'Egy hellyel feljebb',
   ed_linky_prm: 'HA Linky mérő (PRM)',
   ed_linky_prm_helper: 'A HA Linky alkalmazás által importált PRM (14 számjegy): a kártya ennek statisztikáit olvassa ZLinky helyett',
 };

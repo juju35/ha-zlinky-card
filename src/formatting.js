@@ -198,10 +198,41 @@ export function zlLinkyId(c) {
   return prm ? `linky:${prm}` : null;
 }
 
+// The statistics read in D-1 mode: `linky_statistics` (any energy statistics, e.g. MyElectricalData's off-peak and
+// peak ones, added up), else HA Linky's `linky:<PRM>`; [] when neither is set.
+export function zlStatisticIds(c) {
+  var list = Array.isArray(c?.linky_statistics) ? c.linky_statistics : c?.linky_statistics ? [c.linky_statistics] : [];
+  var ids = list.map((x) => String(x ?? '').trim()).filter((x) => x);
+  return [...new Set(ids)];
+}
+
+export function zlLinkyIds(c) {
+  var ids = zlStatisticIds(c);
+  if (ids.length) return ids;
+  var lk = zlLinkyId(c);
+  return lk ? [lk] : [];
+}
+
 // Statistics rows (`change` per period) as [{ start, kwh }], the unusable ones dropped.
 export function zlRows(rows) {
   return (rows || []).map((p) => ({ start: typeof p.start === 'number' ? p.start : Date.parse(p.start), kwh: Number(p.change) }))
     .filter((p) => Number.isFinite(p.start) && Number.isFinite(p.kwh) && p.kwh >= 0);
+}
+
+// The rows of several statistics added up by period start, in time order. Each statistic may skip the periods it
+// has nothing for (an off-peak statistic has no peak hours).
+export function zlSumRows(byId, ids) {
+  var sums = new Map();
+  for (var id of ids) {
+    for (var p of zlRows(byId?.[id])) sums.set(p.start, (sums.get(p.start) || 0) + p.kwh);
+  }
+  return [...sums].sort((a, b) => a[0] - b[0]).map(([start, kwh]) => ({ start, kwh }));
+}
+
+// The sum of the known values, null when none is known.
+export function zlSumKnown(values) {
+  var known = values.filter((x) => x != null);
+  return known.length ? known.reduce((a, b) => a + b, 0) : null;
 }
 
 // The days of the HA Linky bars: 30, yesterday last (the data comes the day after).

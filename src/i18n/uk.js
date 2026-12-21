@@ -123,6 +123,9 @@ export default {
   last_30d: 'Останні 30 днів',
   avg_day: 'сер. {v} кВт·год/день',
   day_hours: '{d} погодинно',
+  ed_data_source: 'Джерело даних',
+  ed_linky_statistics: 'Статистика енергії',
+  ed_move_up: 'Перемістити на одну позицію вище',
   ed_linky_prm: 'Лічильник HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, імпортований застосунком HA Linky (14 цифр): картка читає його статистику замість ZLinky',
 };

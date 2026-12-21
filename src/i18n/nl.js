@@ -123,6 +123,9 @@ export default {
   last_30d: 'Laatste 30 dagen',
   avg_day: 'gem. {v} kWh/dag',
   day_hours: '{d} per uur',
+  ed_data_source: 'Gegevensbron',
+  ed_linky_statistics: 'Energiestatistieken',
+  ed_move_up: 'Eén positie omhoog',
   ed_linky_prm: 'HA Linky-meter (PRM)',
   ed_linky_prm_helper: 'PRM geïmporteerd door de HA Linky-app (14 cijfers): de kaart leest de statistieken in plaats van een ZLinky',
 };

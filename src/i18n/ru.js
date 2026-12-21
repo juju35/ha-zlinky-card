@@ -123,6 +123,9 @@ export default {
   last_30d: 'Последние 30 дней',
   avg_day: 'ср. {v} кВт·ч/день',
   day_hours: '{d} по часам',
+  ed_data_source: 'Источник данных',
+  ed_linky_statistics: 'Статистика энергии',
+  ed_move_up: 'Переместить на позицию выше',
   ed_linky_prm: 'Счётчик HA Linky (PRM)',
   ed_linky_prm_helper: 'PRM, импортируемый приложением HA Linky (14 цифр): карточка читает его статистику вместо ZLinky',
 };

@@ -123,6 +123,9 @@ export default {
   last_30d: 'Последњих 30 дана',
   avg_day: 'прос. {v} kWh/дан',
   day_hours: '{d} по сатима',
+  ed_data_source: 'Извор података',
+  ed_linky_statistics: 'Статистика енергије',
+  ed_move_up: 'Помери за једно место нагоре',
   ed_linky_prm: 'HA Linky бројило (PRM)',
   ed_linky_prm_helper: 'PRM који увози апликација HA Linky (14 цифара): картица чита њену статистику уместо ZLinky уређаја',
 };

@@ -1954,6 +1954,73 @@ test("HA Linky: without its cost statistic the price option prices the periods; 
   assert.doesNotMatch(m, /<rect class="dbar/);
 });
 
+// `linky_statistics` (e.g. MyElectricalData): an off-peak and a peak statistic, each with rows only for its own hours.
+const MED_HC = "myelectricaldata:consumption_12345678901234_hc";
+const MED_HP = "myelectricaldata:consumption_12345678901234_hp";
+function medCalls() {
+  const calls = [];
+  const day0 = Date.parse("2026-11-01T00:00:00Z");
+  const callWS = (msg) => {
+    calls.push(msg);
+    if (msg.type === "recorder/statistic_during_period") {
+      const { period, offset } = msg.calendar;
+      const hc = { day: 3, week: 20, month: offset ? 100 : 60 }[period];
+      const hp = { day: 5.4, week: 32.1, month: offset ? 201 : 126 }[period];
+      return Promise.resolve({ change: msg.statistic_id === MED_HC ? hc : hp });
+    }
+    if (msg.period === "day") {
+      return Promise.resolve({
+        [MED_HC]: Array.from({ length: 32 }, (_, i) => ({ start: day0 + i * 86400000, change: 2 })),
+        // The peak statistic misses its first day: that day is the off-peak kWh alone.
+        [MED_HP]: Array.from({ length: 31 }, (_, i) => ({ start: day0 + (i + 1) * 86400000, change: 3 })),
+      });
+    }
+    const start = Date.parse(msg.start_time);
+    const hours = (from, to, kwh) => Array.from({ length: to - from }, (_, i) => ({ start: start + (from + i) * 3600000, change: kwh }));
+    return Promise.resolve({ [MED_HC]: hours(0, 6, 0.8), [MED_HP]: hours(6, 24, 0.3) });
+  };
+  return { calls, callWS };
+}
+
+test("linky_statistics: the statistics are added up — yesterday, the tiles, the daily bars and a day's hours", async () => {
+  const { calls, callWS } = medCalls();
+  const hass = { language: "en", states: {}, entities: {}, devices: {}, config: { currency: "EUR", time_zone: "UTC" }, callWS };
+  const card = make(ZlinkyCard, hass, { linky_statistics: [MED_HC, MED_HP], hc_hours: "00:00-06:00" });
+  await new Promise((r) => setTimeout(r, 10));
+  const html = card.shadowRoot.innerHTML;
+  const ids = new Set(calls.flatMap((c) => (c.statistic_id ? [c.statistic_id] : c.statistic_ids)));
+  assert.deepEqual([...ids].sort(), [MED_HC, MED_HP]);
+  assert.doesNotMatch(html, /No ZLinky|class="empty"|HA Linky/);
+  assert.match(html, /Data D-1/);
+  assert.match(html, /8\.4 kWh/);
+  assert.equal(card._stats.week, 52.1);
+  assert.equal(card._stats.last_month, 301);
+  const days = card._stats.days;
+  assert.equal(days.length, 30);
+  assert.ok(days.every((d) => d.kwh === 5));
+  card._pickDay(days[29].start);
+  await new Promise((r) => setTimeout(r, 10));
+  const hoursHtml = card.shadowRoot.innerHTML;
+  assert.equal((hoursHtml.match(/class="hbar/g) || []).length, 24);
+  // 4.8 off-peak of 10.2 kWh.
+  assert.match(hoursHtml, /47 % off-peak/);
+});
+
+test("linky_statistics: one price per statistic prices each one's kWh; a single statistic reads alone", async () => {
+  const { calls, callWS } = medCalls();
+  const hass = { language: "en", states: {}, entities: {}, devices: {}, config: { currency: "EUR", time_zone: "UTC" }, callWS };
+  const card = make(ZlinkyCard, hass, { linky_statistics: [MED_HC, MED_HP], price: [0.1, 0.2] });
+  await new Promise((r) => setTimeout(r, 10));
+  // 3 × 0.1 + 5.4 × 0.2
+  assert.match(card.shadowRoot.innerHTML, /Yesterday · €1\.38/);
+  assert.ok(!calls.some((c) => String(c.statistic_id).endsWith("_cost")));
+  const one = medCalls();
+  const single = make(ZlinkyCard, { ...hass, callWS: one.callWS }, { linky_statistics: MED_HP, linky_prm: "12345678901234" });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.match(single.shadowRoot.innerHTML, /5\.4 kWh/);
+  assert.ok(one.calls.every((c) => (c.statistic_id ? [c.statistic_id] : c.statistic_ids).every((id) => id === MED_HP)));
+});
+
 test("charter: no filled button, neutral tiles with a 10 px radius", () => {
   const css = cardCss();
   // The card has no action button: its buttons open more-info (index, tiles, rows, reading) and are never filled
@@ -1984,4 +2051,83 @@ test("tariff period from a tier number or an English label: off-peak / peak in t
   // English labels.
   assert.equal(sub(en({ [`${p}ptec`]: st("OFF PEAK") })), "Off-peak");
   assert.equal(sub(en({ [`${p}ptec`]: st("PEAK") })), "Peak");
+});
+
+test("D-1: a failed tier never replaces a complete total or cost with a partial reading", async () => {
+  const { callWS } = medCalls();
+  let fail = true;
+  const hass = zhaHass({ callWS: (msg) => fail && msg.statistic_id === MED_HP && msg.calendar.period === "day"
+    ? Promise.reject(new Error("offline")) : callWS(msg) });
+  const card = make(ZlinkyCard, hass, { linky_statistics: [MED_HC, MED_HP], price: [0.1, 0.2] });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(card._stats.yesterday, null);
+  assert.equal(card._stats.week, 52.1);
+  for (fail of [false, true]) {
+    card._statsAt = 0;
+    card._update();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(card._stats.yesterday, 8.4);
+    assert.equal(card._costValue(card._stats.yesterday, "yesterday").toFixed(2), "1.38");
+  }
+});
+
+test("D-1: seven tiers priced once each, including after duplicate IDs", async () => {
+  const ids = Array.from({ length: 7 }, (_, i) => `meter:t${i}`);
+  const calls = [];
+  const hass = zhaHass({ callWS: async (msg) => {
+    calls.push([msg.statistic_id, msg.calendar.period, msg.calendar.offset].join("/"));
+    return { change: 1 };
+  } });
+  const card = make(ZlinkyCard, hass, { show_graph: false, linky_statistics: [ids[0], ...ids],
+    price: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.length, 28);
+  assert.equal(new Set(calls).size, 28);
+  assert.equal(card._stats.yesterday, 7);
+  assert.equal(card._costValue(7, "yesterday").toFixed(2), "2.80");
+});
+
+test("D-1: comparison combines coincident and sparse hours without double counting IDs", async () => {
+  const { callWS } = medCalls();
+  const hass = zhaHass({ callWS: async (msg) => msg.period === "hour" ? {
+    [MED_HC]: [{ start: 1000, change: 2 }],
+    [MED_HP]: [{ start: 1000, change: 3 }, { start: 2000, change: 1 }],
+  } : callWS(msg) });
+  const card = make(ZlinkyCard, hass, { linky_statistics: [MED_HC, MED_HP, MED_HP],
+    compare_base: 0.2, compare_hc: 0.1, compare_hp: 0.3, hc_hours: "00:00-06:00" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(Array.from(card._cmp, (p) => p.kwh), [5, 1]);
+});
+
+test("editor: choose, order and switch energy sources on both cards", async () => {
+  const Editor = customElements.get("zlinky-card-editor");
+  for (const type of ["custom:zlinky-card", "custom:zlinky-mini-card"]) {
+    const ed = new Editor();
+    ed.dispatchEvent = () => {};
+    ed.setConfig({ type, linky_prm: "12345678901234", price: [0.1, 0.2] });
+    ed.hass = zhaHass({ callWS: async () => [
+      { statistic_id: MED_HC, unit_of_measurement: "kWh" },
+      { statistic_id: MED_HP, unit_class: "energy" },
+      { statistic_id: "sensor.gas", unit_of_measurement: "m³" },
+    ] });
+    const field = (name) => schemaLeaves(ed._form.schema).find((s) => s.name === name);
+    const change = (v) => ed._valueChanged({ stopPropagation() {}, detail: { value: { ...ed._form.data, ...v } } });
+    assert.ok(field("linky_prm") && !field("device_id"));
+    change({ data_source: "statistics" });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual([...field("linky_statistics").selector.select.options], [MED_HC, MED_HP]);
+    assert.ok(!field("linky_prm") && !field("load_warning"));
+    change({ linky_statistics: [MED_HP, MED_HC] });
+    change({ move_up: MED_HC });
+    assert.deepEqual([...ed._config.linky_statistics], [MED_HC, MED_HP]);
+    assert.deepEqual([...ed._config.price], [0.1, 0.2]);
+    for (const key of ["data_source", "move_up", "linky_prm"]) assert.ok(!(key in ed._config));
+    change({ data_source: "device" });
+    assert.ok(field("device_id") && !ed._config.linky_statistics);
+    ed.setConfig({ type, linky_statistics: MED_HP });
+    assert.deepEqual([...ed._form.data.linky_statistics], [MED_HP]);
+    change({ data_source: "prm" });
+    change({ linky_prm: "12345678901234" });
+    assert.ok(ed._config.linky_prm && !ed._config.linky_statistics);
+  }
 });
