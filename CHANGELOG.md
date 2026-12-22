@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.27.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn, day and night: the Linky meter in its cabinet on the garden wall, under the overhead line, its small screen showing the live power.
+- The states stay: the current comes from the line while consuming, from solar panels and back to the line while producing, a moon or a sun tells the off-peak and peak hours, and the meter turns grey with a red cross offline.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.26.0 - 2026-12-22
 
 ### Features

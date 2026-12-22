@@ -3,7 +3,7 @@ import { zlEsc, zlFmtLang, zlLang, zlT, zlUnitCase } from "./i18n-helpers.js";
 import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevice, zlFindRole, zlPriceAt, zlRegistryByDevice, zlTarifEdf, zlTempo, zlTierOf, zlZenDay } from "./entity-discovery.js";
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
-import { zlIsNight, zlPeriod, zlSceneSvg } from "./illustrated-header.js";
+import { zlIsNight, zlPeriod, fitScene, zlSceneSvg } from "./illustrated-header.js";
 import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
@@ -511,15 +511,16 @@ export class ZlinkyCard extends HTMLElement {
     return Number.isFinite(size) && this._config.meter_size != null ? Math.min(250, Math.max(50, size)) / 100 : 1;
   }
 
-  // The banner: the wall with the distribution board, the bulb (or the solar panel) and the contactor at the right, the
-  // ground strip, then the header (icon in the status color, title, subtitle, status pill) on the wall at the left, and
-  // the detail button. Night: darker wall, lit bulb. The meter itself is drawn in the card's body.
+  // The banner: the meter in its cabinet on the garden wall, under the overhead line (or the solar panels) at the right, the
+  // ground strip, then the header (icon in the status color, title, subtitle, status pill) on the sky at the left, and
+  // the detail button. Night: the moon and the stars. The big meter is drawn in the card's body.
   _banner(m, titles) {
     var state = !m.online ? 'off' : m.producing ? 'prod' : 'cons';
     var zoom = this._zoomButton();
-    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${zlIsNight(this._hass, this._config) ? ' night' : ''}${zoom ? ' zbtn' : ''}`;
+    var night = zlIsNight(this._hass, this._config);
+    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${night ? ' night' : ''}${zoom ? ' zbtn' : ''}`;
     // The detail button sits in the banner's top right corner; the picture steps aside from it (.zbtn).
-    return `<div class="${cls}">${zlSceneSvg(this._uidv(), state, m.period)}<div class="ground"></div>` +
+    return `<div class="${cls}">${zlSceneSvg(state, m.period, night, m.screens?.[0]?.v)}<div class="ground"></div>` +
       `<div class="header${titles.indexOf('class="sub"') >= 0 ? ' sub2' : ''}">${m.logo}${titles}</div>${zoom}</div>`;
   }
 
@@ -1009,6 +1010,7 @@ export class ZlinkyCard extends HTMLElement {
     if (!row) return;
     var banner = row.closest('.banner');
     zlPlacePill(banner || row.closest('.header'), row, banner?.querySelector('.ground'));
+    fitScene(this.shadowRoot, '.header :is(.name, .sub, .st)', 0.45);
   }
 
   // A more-info chip, or a plain span when no entity is resolved or its tap is disabled (a button there would
@@ -1231,33 +1233,23 @@ export class ZlinkyCard extends HTMLElement {
       // A card of 200 px or less (176 px of content): the pill's dot alone (label in its tooltip).
       '@container (max-width: 176px) { .titles { min-width: 4ch; } .stt { display: none; } .st { flex: none; padding: 5px; } }' +
       // ── Illustrated header: a 90 px banner edge to edge at the top of the card (the card's 12 px padding undone),
-      // the wall and the distribution board at the right, a 10 px tiled floor strip along the bottom.
+      // the sky and the meter's cabinet at the right, a 10 px lawn strip along the bottom.
       '.banner { position: relative; overflow: hidden; flex: none; margin: -12px -12px 0; height: 90px;' +
-        ' border-radius: var(--ha-card-border-radius, 12px) var(--ha-card-border-radius, 12px) 0 0; background: #f1f2f4; color: #0d2a45; }' +
-      '.banner.night { background: #24272e; color: #fff; }' +
-      '.zl-scene { position: absolute; right: 0; bottom: 10px; width: calc(200px * var(--zl-bk, 1)); height: calc(80px * var(--zl-bk, 1)); }' +
+        ' border-radius: var(--ha-card-border-radius, 12px) var(--ha-card-border-radius, 12px) 0 0; background: linear-gradient(#e3f2fd, #9fd0f5); color: #0d2a45; }' +
+      '.banner.night { background: linear-gradient(#14233f, #294468); color: #fff; }' +
+      '.zl-scene { position: absolute; right: 0; bottom: 10px; width: calc(230px * var(--zl-bk, 1)); height: calc(80px * var(--zl-bk, 1)); overflow: hidden;' +
+        ' -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); }' +
       '.banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px;' +
-        ' background: repeating-linear-gradient(90deg, #d9dfe3 0 18px, #c6cdd2 18px 19px); box-shadow: inset 0 2px 0 #b8c0c6; }' +
-      '.banner.night .ground { background: repeating-linear-gradient(90deg, #3a4250 0 18px, #2e3542 18px 19px); box-shadow: inset 0 2px 0 #4a5262; }' +
-      '.zl-gtl { fill: #e3e7ec; stroke: #c9ced6; } .zl-gtl-in { fill: #f4f6f8; }' +
-      '.night .zl-gtl { fill: #2e3442; stroke: #3a4050; } .night .zl-gtl-in { fill: #262b36; }' +
-      '.zl-wire { fill: none; stroke: #8a95a3; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; } .night .zl-wire { stroke: #6b7684; }' +
-      '.zl-din { fill: #fff; stroke: #c3cad3; } .zl-win { fill: #e9edf2; } .night .zl-din { fill: #3a4050; stroke: #4a5262; } .night .zl-win { fill: #2a2f3a; }' +
-      '.zl-moon { fill: #5c6bc0; } .night .zl-moon { fill: #9fa8ff; filter: drop-shadow(0 0 1.4px #9fa8ff); }' +
-      '.zl-sun { fill: #f5b400; } .zl-rays { stroke: #f5b400; stroke-width: 1; stroke-linecap: round; }' +
-      '.zl-ind { fill: #43c463; } .zl-hp .zl-ind { fill: #f5b400; }' +
-      // The cable to the home and the current along it: dashes moving to the bulb (consuming), back to the meter from
-      // the solar panel (producing), in the status color, faster as the load rises (the LED's period).
-      '.zl-cable { fill: none; stroke: #a7b0bb; stroke-width: 2.4; stroke-linecap: round; } .night .zl-cable { stroke: #4f5966; }' +
-      '.zl-flow { fill: none; stroke: var(--zl-color); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1.4 5; animation: zl-flow var(--zl-blink, 1.6s) linear infinite; }' +
-      '.zl-prod .zl-flow { animation-direction: reverse; animation-duration: 1.6s; }' +
-      '@keyframes zl-flow { to { stroke-dashoffset: -12.8; } }' +
-      '.zl-glass { fill: #ffe082; stroke: #e0b93a; stroke-width: .6; } .zl-base { fill: #b0b7c0; } .zl-socket { fill: #fff; stroke: #c3cad3; }' +
-      '.night .zl-glass { fill: #ffe9a6; filter: drop-shadow(0 0 2px #ffd65a); } .night .zl-socket { fill: #3a4050; stroke: #4a5262; }' +
-      '.zl-halo { animation: zl-glow 3s ease-in-out infinite; } .banner:not(.night) .zl-halo { opacity: .55; }' +
-      '.zl-pv { fill: #2b4f8a; stroke: #9fb3cc; stroke-width: .6; } .zl-pvl { stroke: #7f9bc4; stroke-width: .4; fill: none; }' +
-      '.night .zl-pv { fill: #22385e; } .night .zl-panel .zl-sun { fill: #f4f1dc; }' +
-      // The header on the wall, at the left of the picture (its bulb starts 102 px from the right).
+        ' background: repeating-linear-gradient(90deg, #6fbf4b 0 22px, #5fb03e 22px 44px); }' +
+      '.banner.night .ground { background: repeating-linear-gradient(90deg, #2a5f3d 0 22px, #245433 22px 44px); }' +
+      '.zl-moon { fill: #ffe9a8; } .zl-sun { fill: #ffc531; } .zl-rays { stroke: #ffc531; stroke-width: 1.3; stroke-linecap: round; }' +
+      // The current: dashes along the line to the meter (consuming), in the status color, faster as the load rises (the LED's
+      // period); from the solar panels to the meter and back to the line (producing).
+      '.zl-flow, .zl-pvflow { fill: none; stroke: var(--zl-color); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: .1 5; animation: zl-flow var(--zl-blink, 1.6s) linear infinite; }' +
+      '.zl-flow.out { stroke: #8a63d2; animation-duration: 1.6s; } .zl-pvflow { stroke: #ff9f1a; animation-duration: 1.6s; }' +
+      '@keyframes zl-flow { to { stroke-dashoffset: -10.2; } }' +
+      '.zl-led { animation: zl-blink var(--zl-blink, 2s) ease-in-out infinite; }' +
+      // The header at the left of the picture, whose cabinet starts 98 px from the right.
       '.banner .header { position: absolute; z-index: 1; left: 12px; top: 0; bottom: 10px; right: calc(102px * var(--zl-bk, 1) + 4px); margin: 0; min-width: 0; }' +
       // The meter big in the body: about 40 % of the card (120 to 200 px wide), its screen readable; on a narrow card
       // it stands above the readings.
@@ -1286,14 +1278,14 @@ export class ZlinkyCard extends HTMLElement {
       '.banner > .zoom:hover { background: rgba(255,255,255,.75); color: #33506b; }' +
       '.banner.night > .zoom { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }' +
       '.banner.night > .zoom:hover { background: rgba(255,255,255,.22); color: #fff; }' +
-      '.banner.zbtn .zl-scene { right: 30px; }' +
+      '.banner.zbtn .zl-scene { right: 26px; --sf2: 14px; }' +
       '.banner.zbtn .header { right: calc(102px * var(--zl-bk, 1) + 34px); }' +
       // Narrower cards: the picture is drawn smaller (80 %, then 65 %), so that the title stays whole and the status
       // pill keeps its label beside it.
       '@container (max-width: 340px) { .banner { --zl-bk: .8; } }' +
       '@container (max-width: 270px) { .banner { --zl-bk: .65; } }' +
       // Narrowest: the board alone (the bulb or the panel gives the text its room).
-      '@container (max-width: 270px) { .banner .zl-load { display: none; } .banner .header { right: calc(64px * var(--zl-bk, 1) + 4px); } .banner.zbtn .header { right: calc(64px * var(--zl-bk, 1) + 34px); } }' +
+      '@container (max-width: 270px) { .banner .header { right: calc(64px * var(--zl-bk, 1) + 4px); } .banner.zbtn .header { right: calc(64px * var(--zl-bk, 1) + 34px); } }' +
       '@container (max-width: 210px) { .banner .hbadge { display: none; } .banner .header { left: 10px; } }' +
     '</style><div class="sizer" aria-hidden="true">' + '<i></i> '.repeat(10) + '</div>';
   }
