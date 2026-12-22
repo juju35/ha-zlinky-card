@@ -865,7 +865,7 @@ test("mini card: the detail button sits in the banner's top right corner, out of
     assert.match(zoom, /position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px;/);
     assert.match(zoom, /background: rgba\(255,255,255,\.55\)/);
     assert.match(rules(html, ".banner.night > .zoom"), /background: rgba\(255,255,255,\.12\); box-shadow: inset 0 0 0 1px rgba\(255,255,255,\.2\)/);
-    assert.match(rules(html, ".banner.zbtn .zl-scene"), /right: 30px/);
+    assert.match(rules(html, ".banner.zbtn .zl-scene"), /right: 26px/);
   }
   // zoom: false, no button and no room kept for it
   assert.doesNotMatch(make(ZlinkyMiniCard, zhaHass(), { zoom: false }).shadowRoot.innerHTML, /class="banner[^"]*zbtn"|<button class="zoom"/);
@@ -1730,11 +1730,11 @@ test("illustrated header: the meter is drawn in the body, big on the full card a
     assert.match(html, /icon="mdi:flash"/);
     // The meter is drawn once.
     assert.equal(html.match(/class="picture/g).length, 1);
-    // The banner draws the distribution board and the bulb (no meter); the meter is under it, the readings beside it.
+    // The banner draws the meter's cabinet under the overhead line; the big meter is under it, the readings beside it.
     const mini = Card === ZlinkyMiniCard;
     assert.match(html, mini ? /<div class="banner zl-cons zbtn"><svg class="zl-scene"/ : /<div class="banner zl-cons"><svg class="zl-scene"/);
-    assert.match(html, /<g class="zl-board"><rect class="zl-gtl"/);
-    assert.match(html, /<g class="zl-load" transform="translate\(18 0\)">/);
+    assert.match(html, /class="zl-flow" d=/);
+    assert.match(html, /class="zl-led"/);
     assert.match(html, mini ? /<div class="content"><div class="picture live/ : /<div class="hero big"><div class="picture live/);
     for (const config of [{ illustration: false }, { icon: "mdi:home" }]) {
       const classic = make(Card, zhaHass(), { language: "en", ...config }).shadowRoot.innerHTML;
