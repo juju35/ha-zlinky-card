@@ -494,8 +494,8 @@ export class ZlinkyCard extends HTMLElement {
     return !!this._inj.at && Date.now() - this._inj.at < ZL_PRODUCE_HOLD;
   }
 
-  // The illustrated header (the meter in its panel on a 90 px banner), unless `illustration: false` or an `icon`
-  // replaces the meter: those keep the classic header, the meter (or the icon) beside the reading.
+  // The illustrated header (a 90 px banner), unless `illustration: false` or an `icon` replaces the
+  // meter: those keep the classic header, the meter (or the icon) beside the reading.
   _bannerOn() {
     return this._config.illustration !== false && !this._config.icon;
   }
@@ -511,20 +511,16 @@ export class ZlinkyCard extends HTMLElement {
     return Number.isFinite(size) && this._config.meter_size != null ? Math.min(250, Math.max(50, size)) / 100 : 1;
   }
 
-  // The banner: the wall and its panel, the ground strip, the card's meter over the panel, then the header (icon in
-  // the status color, title, subtitle, status pill, detail button) on the wall at the left. Night: darker wall,
-  // lit bulb. meter_size scales the picture; above 100 the banner grows with it (the meter is never cut).
-  // `meter: false` (full card, unfolded mini card): the meter is drawn big in the body, the banner keeps the bulb or
-  // the solar panel and the contactor at the right, and the text gets the rest.
-  _banner(m, titles, meter = true) {
-    var c = this._config;
+  // The banner: the wall with the distribution board, the bulb (or the solar panel) and the contactor at the right, the
+  // ground strip, then the header (icon in the status color, title, subtitle, status pill) on the wall at the left, and
+  // the detail button. Night: darker wall, lit bulb. The meter itself is drawn in the card's body.
+  _banner(m, titles) {
     var state = !m.online ? 'off' : m.producing ? 'prod' : 'cons';
     var zoom = this._zoomButton();
-    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${meter ? '' : ' bare'}${zlIsNight(this._hass, c) ? ' night' : ''}${zoom ? ' zbtn' : ''}`;
-    var ms = meter ? this._ms() : 1;
+    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${zlIsNight(this._hass, this._config) ? ' night' : ''}${zoom ? ' zbtn' : ''}`;
     // The detail button sits in the banner's top right corner; the picture steps aside from it (.zbtn).
-    return `<div class="${cls}"${ms !== 1 ? ` style="--zl-ms:${ms}"` : ''}>${zlSceneSvg(this._uidv(), state, m.period, !meter)}<div class="ground"></div>` +
-      (meter ? this._picture(m) : '') + `<div class="header${titles.indexOf('class="sub"') >= 0 ? ' sub2' : ''}">${m.logo}${titles}</div>${zoom}</div>`;
+    return `<div class="${cls}">${zlSceneSvg(this._uidv(), state, m.period)}<div class="ground"></div>` +
+      `<div class="header${titles.indexOf('class="sub"') >= 0 ? ' sub2' : ''}">${m.logo}${titles}</div>${zoom}</div>`;
   }
 
   // The banner's subtitle: the tariff period (Off-peak / Peak, else the meter's own label). The live reading is not
@@ -844,7 +840,7 @@ export class ZlinkyCard extends HTMLElement {
     }
 
     var head = banner
-      ? this._banner(m, this._titles(m, this._bannerSub(m)), false)
+      ? this._banner(m, this._titles(m, this._bannerSub(m)))
       : '<div class="header sub2">' + m.logo + this._titles(m, m.sub) + this._zoomButton() + '</div>';
     this._setHtml(this._styles(m.color) + '<ha-card>' + head + hero(banner ? stats : '') + this._tempo(ent) + (banner ? '' : stats) + graph + (r.linky ? this._daysHtml(lang) : '') + this._costHtml(lang) + this._compareHtml(lang) + index + phases +
     '</ha-card>');
@@ -1053,13 +1049,14 @@ export class ZlinkyCard extends HTMLElement {
     }
     var banner = this._bannerOn();
     var titles = this._titles(m, null);
+    var extra = lines.join('') + this._tempoMini(m.ent);
     return this._styles(m.color) + '<ha-card class="mini">' +
       (banner ? this._banner(m, titles) : '<div class="header">' + m.logo + titles + this._zoomButton() + '</div>') +
-      '<div class="content">' + (banner ? '' : this._picture(m)) +
+      '<div class="content">' + this._picture(m) +
         '<div class="info">' +
           this._big(m.ent.apparent_power || m.ent.power, m.mainText) +
-          this._loadBar(m) + lines.join('') + this._tempoMini(m.ent) +
-        '</div></div>' +
+          this._loadBar(m) +
+        '</div>' + (extra ? `<div class="extra">${extra}</div>` : '') + '</div>' +
     '</ha-card>';
   }
 
@@ -1133,7 +1130,8 @@ export class ZlinkyCard extends HTMLElement {
       '.zoom:hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent); color: var(--primary-text-color); }' +
       '.hero, .content { display: flex; align-items: center; gap: 14px; }' +
       '.picture { width: calc(108px * var(--zl-ms, 1)); height: calc(135px * var(--zl-ms, 1)); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }' +
-      'ha-card.mini .picture { width: calc(82px * var(--zl-ms, 1)); height: calc(102px * var(--zl-ms, 1)); }' +
+      // At most 36 % of the card (meter_size above 100): the reading keeps its room.
+      'ha-card.mini .picture { width: min(calc(82px * var(--zl-ms, 1)), 36cqi); height: auto; aspect-ratio: 82 / 102; }' +
       '.picture svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.18)); }' +
       '.picture .lcd { font: 700 8px/1 "Roboto Mono", ui-monospace, Menlo, Consolas, monospace; fill: #242b0e; letter-spacing: 0.2px; }' +
       '.picture .unit { font: 700 4px/1 "Roboto Mono", ui-monospace, monospace; fill: #3a4418; }' +
@@ -1228,23 +1226,19 @@ export class ZlinkyCard extends HTMLElement {
       // Below 300 px the header's gaps tighten (10 → 6 px), so "Moderate load" still fits whole next to the name at 245 px.
       '@container (max-width: 300px) { .header { gap: 6px; } .hero { gap: 10px; } .picture { width: calc(84px * var(--zl-ms, 1)); height: calc(105px * var(--zl-ms, 1)); } .tile { padding: 8px; }' +
         ' .tl { white-space: normal; overflow-wrap: break-word; } .tv small { display: block; } }' +
-      '@container (max-width: 200px) { ha-card.mini .picture { width: calc(56px * var(--zl-ms, 1)); height: calc(70px * var(--zl-ms, 1)); } ha-card.mini .content { gap: 8px; } }' +
+      '@container (max-width: 200px) { ha-card.mini .picture { width: min(calc(56px * var(--zl-ms, 1)), 36cqi); } }' +
       // At the mini's narrowest (156 px) the dot-only pill keeps its 16 px (the name its 4 characters): it never gets squashed.
       // A card of 200 px or less (176 px of content): the pill's dot alone (label in its tooltip).
       '@container (max-width: 176px) { .titles { min-width: 4ch; } .stt { display: none; } .st { flex: none; padding: 5px; } }' +
       // ── Illustrated header: a 90 px banner edge to edge at the top of the card (the card's 12 px padding undone),
-      // the wall and the meter's panel at the right, a 10 px tiled floor strip along the bottom. meter_size scales the
-      // picture from its bottom right corner; above 100 the banner grows with it.
-      '.banner { position: relative; overflow: hidden; flex: none; margin: -12px -12px 0; height: calc(10px + 80px * max(1, var(--zl-ms, 1)));' +
+      // the wall and the distribution board at the right, a 10 px tiled floor strip along the bottom.
+      '.banner { position: relative; overflow: hidden; flex: none; margin: -12px -12px 0; height: 90px;' +
         ' border-radius: var(--ha-card-border-radius, 12px) var(--ha-card-border-radius, 12px) 0 0; background: #f1f2f4; color: #0d2a45; }' +
       '.banner.night { background: #24272e; color: #fff; }' +
-      '.zl-scene { position: absolute; right: 0; bottom: 10px; width: calc(200px * var(--zl-ms, 1) * var(--zl-bk, 1)); height: calc(80px * var(--zl-ms, 1) * var(--zl-bk, 1)); }' +
+      '.zl-scene { position: absolute; right: 0; bottom: 10px; width: calc(200px * var(--zl-bk, 1)); height: calc(80px * var(--zl-bk, 1)); }' +
       '.banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px;' +
         ' background: repeating-linear-gradient(90deg, #d9dfe3 0 18px, #c6cdd2 18px 19px); box-shadow: inset 0 2px 0 #b8c0c6; }' +
       '.banner.night .ground { background: repeating-linear-gradient(90deg, #3a4250 0 18px, #2e3542 18px 19px); box-shadow: inset 0 2px 0 #4a5262; }' +
-      // The meter (the card's own drawing) over the panel, its body standing on the strip, 6 px clear of the banner's top.
-      'ha-card .banner .picture { position: absolute; right: calc(7.4px * var(--zl-ms, 1) * var(--zl-bk, 1)); bottom: calc(10px - 2.16px * var(--zl-ms, 1) * var(--zl-bk, 1)); width: calc(59.2px * var(--zl-ms, 1) * var(--zl-bk, 1)); height: calc(74px * var(--zl-ms, 1) * var(--zl-bk, 1)); }' +
-      '.banner .picture svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.22)); }' +
       '.zl-gtl { fill: #e3e7ec; stroke: #c9ced6; } .zl-gtl-in { fill: #f4f6f8; }' +
       '.night .zl-gtl { fill: #2e3442; stroke: #3a4050; } .night .zl-gtl-in { fill: #262b36; }' +
       '.zl-wire { fill: none; stroke: #8a95a3; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; } .night .zl-wire { stroke: #6b7684; }' +
@@ -1263,12 +1257,8 @@ export class ZlinkyCard extends HTMLElement {
       '.zl-halo { animation: zl-glow 3s ease-in-out infinite; } .banner:not(.night) .zl-halo { opacity: .55; }' +
       '.zl-pv { fill: #2b4f8a; stroke: #9fb3cc; stroke-width: .6; } .zl-pvl { stroke: #7f9bc4; stroke-width: .4; fill: none; }' +
       '.night .zl-pv { fill: #22385e; } .night .zl-panel .zl-sun { fill: #f4f1dc; }' +
-      // The header on the wall, at the left of the picture (the picture starts 130 px from the right at meter_size 100).
-      '.banner .header { position: absolute; z-index: 1; left: 12px; top: 0; bottom: 10px; right: calc(130px * var(--zl-ms, 1) * var(--zl-bk, 1) + 4px); margin: 0; min-width: 0; }' +
-      // Without the meter (full card, unfolded mini card): a 90 px banner, the bulb or the panel and the contactor at
-      // the right, the text up to them.
-      '.banner.bare { height: 90px; } .banner.bare .zl-scene { width: calc(200px * var(--zl-bk, 1)); height: calc(80px * var(--zl-bk, 1)); }' +
-      '.banner.bare .header { right: calc(102px * var(--zl-bk, 1) + 4px); } .banner.bare.zbtn .header { right: calc(102px * var(--zl-bk, 1) + 34px); }' +
+      // The header on the wall, at the left of the picture (its bulb starts 102 px from the right).
+      '.banner .header { position: absolute; z-index: 1; left: 12px; top: 0; bottom: 10px; right: calc(102px * var(--zl-bk, 1) + 4px); margin: 0; min-width: 0; }' +
       // The meter big in the body: about 40 % of the card (120 to 200 px wide), its screen readable; on a narrow card
       // it stands above the readings.
       // Beside it, its whole height used: the reading, its chips and the load bar, then the consumption tiles; on a
@@ -1278,29 +1268,32 @@ export class ZlinkyCard extends HTMLElement {
       '.hero.big > .info { grid-area: info; gap: 6px; align-self: start; } .hero.big > .tiles { grid-area: tiles; align-self: end; }' +
       '.hero.big > .tiles .tile { padding: 6px 8px; }' +
       '@container (max-width: 330px) { .hero.big { grid-template-areas: "pic info" "tiles tiles"; column-gap: 10px; } .hero.big > .picture { width: calc(min(110px, 38cqw) * var(--zl-ms, 1)); } .hero.big > .info { align-self: center; } }' +
-
+      // The mini's body: the meter at the left of the reading, the gauge, today's line and the Tempo dots; on a narrow
+      // card these last two take the full width below.
+      'ha-card.mini .content { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic info" "pic extra"; column-gap: 14px; row-gap: 8px; }' +
+      'ha-card.mini .content > .picture, ha-card.mini .content > .badge { grid-area: pic; } ha-card.mini .info { grid-area: info; align-self: end; } ha-card.mini .info:last-child { grid-row: 1 / 3; align-self: center; }' +
+      '.extra { grid-area: extra; align-self: start; min-width: 0; display: flex; flex-direction: column; gap: 8px; }' +
+      '@container (max-width: 260px) { ha-card.mini .content { grid-template-areas: "pic info" "extra extra"; column-gap: 8px; } ha-card.mini .info { align-self: center; } }' +
       '.banner .hbadge { background: rgba(255,255,255,.62); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zl-color) 22%, transparent); }' +
       '.banner.night .hbadge { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }' +
       '.banner .name { color: inherit; } .banner .sub { font-size: 13px; color: #3b5b78; } .banner.night .sub { color: rgba(255,255,255,.78); }' +
       '.banner .st { background: color-mix(in srgb, var(--zl-color) 18%, rgba(255,255,255,.78)); color: color-mix(in srgb, var(--zl-color) 45%, #0d2a45); }' +
       '.banner.night .st { background: color-mix(in srgb, var(--zl-color) 30%, rgba(8,18,38,.55)); color: color-mix(in srgb, var(--zl-color) 35%, #ffffff); }' +
-      // The detail button in the banner's top right corner, 24 px, frosted (day) or glassy (night); the meter's panel
+      // The detail button in the banner's top right corner, 24 px, frosted (day) or glassy (night); the picture
       // and the header step 30 px aside from it.
       '.banner > .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px; margin: 0; border-radius: 50%; display: grid; place-items: center;' +
         ' color: #33506b; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }' +
       '.banner > .zoom:hover { background: rgba(255,255,255,.75); color: #33506b; }' +
       '.banner.night > .zoom { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }' +
       '.banner.night > .zoom:hover { background: rgba(255,255,255,.22); color: #fff; }' +
-      '.banner.zbtn .zl-scene { right: 30px; } ha-card .banner.zbtn .picture { right: calc(30px + 7.4px * var(--zl-ms, 1) * var(--zl-bk, 1)); }' +
-      '.banner.zbtn .header { right: calc(130px * var(--zl-ms, 1) * var(--zl-bk, 1) + 34px); }' +
-      // Narrow card: the wall accessories go, the meter and its panel stay; narrower still, the icon gives the title room.
-      '@container (max-width: 300px) { .zl-acc { display: none; } .banner .header { right: calc(80px * var(--zl-ms, 1) * var(--zl-bk, 1) + 4px); } .banner.zbtn .header { right: calc(80px * var(--zl-ms, 1) * var(--zl-bk, 1) + 34px); } }' +
-      // Narrower cards: the meter and its panel are drawn smaller (80 %, then 65 %), so that the title stays whole and
-      // the status pill keeps its label beside it.
+      '.banner.zbtn .zl-scene { right: 30px; }' +
+      '.banner.zbtn .header { right: calc(102px * var(--zl-bk, 1) + 34px); }' +
+      // Narrower cards: the picture is drawn smaller (80 %, then 65 %), so that the title stays whole and the status
+      // pill keeps its label beside it.
       '@container (max-width: 340px) { .banner { --zl-bk: .8; } }' +
       '@container (max-width: 270px) { .banner { --zl-bk: .65; } }' +
-      // Narrowest, without the meter: the board alone (the bulb or the panel gives the text its room).
-      '@container (max-width: 270px) { .banner.bare .zl-load { display: none; } .banner.bare .header { right: calc(64px * var(--zl-bk, 1) + 4px); } .banner.bare.zbtn .header { right: calc(64px * var(--zl-bk, 1) + 34px); } }' +
+      // Narrowest: the board alone (the bulb or the panel gives the text its room).
+      '@container (max-width: 270px) { .banner .zl-load { display: none; } .banner .header { right: calc(64px * var(--zl-bk, 1) + 4px); } .banner.zbtn .header { right: calc(64px * var(--zl-bk, 1) + 34px); } }' +
       '@container (max-width: 210px) { .banner .hbadge { display: none; } .banner .header { left: 10px; } }' +
     '</style><div class="sizer" aria-hidden="true">' + '<i></i> '.repeat(10) + '</div>';
   }
