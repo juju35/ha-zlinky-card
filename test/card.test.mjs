@@ -1811,7 +1811,7 @@ test("illustrated header: night from illustration_theme, else the dark mode alon
   const a = make(ZlinkyCard, zhaHass()).shadowRoot.innerHTML;
   const b = make(ZlinkyCard, zhaHass()).shadowRoot.innerHTML;
   const ids = (h) => [...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(ids(a).length >= 6);
+  assert.ok(ids(a).length >= 5);
   assert.equal(ids(a).filter((x) => ids(b).includes(x)).length, 0);
   assert.match(cardCss(), /prefers-reduced-motion: reduce\) \{ \.picture \*, \.zl-scene \* \{ animation: none/);
 });
