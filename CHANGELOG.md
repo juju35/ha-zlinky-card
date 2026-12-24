@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.27.1 - 2026-12-24
+
+### Fixes
+- Zigbee2MQTT: the header, the current tier, its price and the Tempo color follow the current tariff period (LTARF, `current_price`, or PTEC in historical mode), no longer the contract's name (`current_tarif`: `H PLEINE/CREUSE`, `TEMPO`), which read "Off-peak" all day (#112).
+- A label that names both periods (`H PLEINE/CREUSE`, `HP/HC`) is no longer taken for off-peak.
+- The meter's TARIF screen reads `H PLEIN` / `H CREUS` for `HEURE PLEINE` / `HEURE CREUSE`, instead of `HEURE P`.
+
 ## 1.27.0 - 2026-12-22
 
 ### Features

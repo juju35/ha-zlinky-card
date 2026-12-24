@@ -4,7 +4,7 @@ import { loadCard } from "./load.mjs";
 import { readFileSync } from "node:fs";
 import { source } from "./source.mjs";
 
-const { ZlinkyCard, ZlinkyMiniCard, zlFindDevice, zlSpark, zlMorph, ZlI18n, zlLang, zlNum, zlMoney, zlCompare, zlHcRanges, customElements } = loadCard("zlinky-card.js", [
+const { ZlinkyCard, ZlinkyMiniCard, zlFindDevice, zlSpark, zlMorph, ZlI18n, zlLang, zlNum, zlMoney, zlCompare, zlHcRanges, zlPeriod, zlTierOf, customElements } = loadCard("zlinky-card.js", [
   "ZlinkyCard",
   "ZlinkyMiniCard",
   "zlFindDevice",
@@ -16,6 +16,8 @@ const { ZlinkyCard, ZlinkyMiniCard, zlFindDevice, zlSpark, zlMorph, ZlI18n, zlLa
   "zlMoney",
   "zlCompare",
   "zlHcRanges",
+  "zlPeriod",
+  "zlTierOf",
 ]);
 
 const st = (state, attributes = {}) => ({ state, attributes });
@@ -2190,4 +2192,67 @@ test("editor: choose, order and switch energy sources on both cards", async () =
     change({ linky_prm: "12345678901234" });
     assert.ok(ed._config.linky_prm && !ed._config.linky_statistics);
   }
+});
+
+// Zigbee2MQTT, standard mode (#112): NGTF, the contract, is `current_tarif`; LTARF, the current period, `current_price`.
+const z2mTariff = (labels, config, lang = "en") => {
+  const states = { "sensor.linky_sinsts": st("1.2", { device_class: "apparent_power", unit_of_measurement: "kVA" }) };
+  for (const [k, v] of Object.entries(labels)) states[`sensor.linky_${k}`] = typeof v === "string" ? st(v) : v;
+  const entities = {};
+  for (const id of Object.keys(states)) entities[id] = { entity_id: id, device_id: "m1" };
+  return { hass: { language: lang, states, entities, devices: { m1: { name: "Linky", model: "ZLinky_TIC" } } }, config };
+};
+const z2mCard = (labels, config) => { const x = z2mTariff(labels, config); return make(ZlinkyCard, x.hass, x.config); };
+const subtitle = (card) => /<div class="sub" title="([^"]*)">/.exec(card.shadowRoot.innerHTML)?.[1];
+const tarifScreen = (card) => {
+  const { ent } = card._resolve();
+  return card._screens({ ent, lang: "en", online: true, tariff: card._st(ent.tariff).state }).find((s) => s.l === "TARIF").v;
+};
+
+test("Zigbee2MQTT: the tariff period is LTARF (current_price), not the contract's name (current_tarif)", () => {
+  let card = z2mCard({ current_tarif: "H PLEINE/CREUSE", current_price: "HEURE  PLEINE" });
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_current_price");
+  assert.equal(subtitle(card), "Peak");
+  assert.equal(tarifScreen(card), "H PLEIN");
+  assert.equal(card._tierNow(), 1);
+  card = z2mCard({ current_tarif: "H PLEINE/CREUSE", current_price: "HEURE CREUSE" });
+  assert.equal(subtitle(card), "Off-peak");
+  assert.equal(tarifScreen(card), "H CREUS");
+  assert.equal(card._tierNow(), 0);
+  // An override still wins.
+  card = z2mCard({ current_tarif: "H PLEINE/CREUSE", current_price: "HEURE PLEINE" }, { entities: { tariff: "sensor.linky_current_tarif" } });
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_current_tarif");
+});
+
+test("Zigbee2MQTT, Tempo: the day's color and the current tier come from LTARF", () => {
+  const card = z2mCard({ current_tarif: "TEMPO", current_price: "HP  ROUGE" });
+  assert.equal(subtitle(card), "Peak");
+  assert.equal(card._tierNow(), 5);
+  assert.match(card.shadowRoot.innerHTML, /class="tempo"/);
+  assert.equal(tarifScreen(card), "HP ROUG");
+});
+
+test("Zigbee2MQTT, historical mode: PTEC, the labels of the standard mode staying unknown", () => {
+  const card = z2mCard({ current_tarif: "HC..", current_price: "unknown", active_register_tier_delivered: "HP.." });
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_active_register_tier_delivered");
+  assert.equal(subtitle(card), "Peak");
+});
+
+test("tariff period: a contract's name alone names no period, a price in a unit is not LTARF", () => {
+  let card = z2mCard({ current_tarif: "H PLEINE/CREUSE" });
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_current_tarif");
+  assert.equal(subtitle(card), "H PLEINE/CREUSE");
+  for (const label of ["H PLEINE-CREUSE", "HP/HC"]) assert.equal(zlPeriod(label), null);
+  assert.equal(zlTierOf("H PLEINE/CREUSE"), null);
+  card = z2mCard({ current_price: st("0.21", { unit_of_measurement: "EUR/kWh" }), ltarf: "HEURE PLEINE" });
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_ltarf");
+});
+
+test("tariff period: LTARF is taken as soon as it has a value", () => {
+  const { hass } = z2mTariff({ current_tarif: "H PLEINE/CREUSE", current_price: "unavailable" });
+  const card = make(ZlinkyCard, hass);
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_current_tarif");
+  card.hass = { ...hass, states: { ...hass.states, "sensor.linky_current_price": st("HEURE PLEINE") } };
+  assert.equal(card._resolve().ent.tariff, "sensor.linky_current_price");
+  assert.equal(subtitle(card), "Peak");
 });
