@@ -208,7 +208,7 @@ entities:
 | `sub_base` / `sub_hchp` | full | — | Monthly subscription of each contract, added to the comparison |
 | `zoom` | mini | `true` | Detail button that unfolds the full card |
 | `language` | both | HA language | `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` |
-| `entities` | both | Auto | Override any detected entity: `energy`, `power`, `apparent_power`, `current`, `voltage`, `current_b`, `current_c`, `voltage_b`, `voltage_c`, `apparent_power_a`, `apparent_power_b`, `apparent_power_c` (apparent power per phase, SINSTS1…3), `injection`, `tariff`, `tempo` (today's Tempo color or Zen Flex day type, e.g. from an RTE Tempo or edf-zen-flex integration), `tomorrow` (tomorrow's), `tier1`…`tier6` |
+| `entities` | both | Auto | Override any detected entity: `energy`, `power`, `apparent_power`, `current`, `voltage`, `current_b`, `current_c`, `voltage_b`, `voltage_c`, `apparent_power_a`, `apparent_power_b`, `apparent_power_c` (apparent power per phase, SINSTS1…3), `injection`, `tariff` (the current tariff period: LTARF, `current_price` in Zigbee2MQTT, or PTEC), `tempo` (today's Tempo color or Zen Flex day type, e.g. from an RTE Tempo or edf-zen-flex integration), `tomorrow` (tomorrow's), `tier1`…`tier6` |
 
 ### Price per tier
 

@@ -1,3 +1,5 @@
+import { zlNamesBoth } from "./illustrated-header.js";
+
 // ── Entity discovery ─────────────────────────────────────────────────────────
 // Roles the card looks for on the device. Each matcher tries the entity registry translation_key first,
 // then the entity_id suffix (ZHA French / English slugs and Zigbee2MQTT TIC labels), then the device class.
@@ -26,8 +28,8 @@ export var ZL_ROLES = {
   apparent_power_a: { keys: [], id: /_sinsts1$/ },
   apparent_power_b: { keys: ['apparent_power_ph_b'], id: /(puissance_apparente_phase_b|apparent_power_ph_b|_sinsts2)$/ },
   apparent_power_c: { keys: ['apparent_power_ph_c'], id: /(puissance_apparente_phase_c|apparent_power_ph_c|_sinsts3)$/ },
-  // NGTF (the calendar's name, e.g. "pointe mobile") is not the tariff period: only LTARF / PTEC.
-  tariff: { keys: ['current_tarif', 'active_register_tier_delivered'], id: /(_ptec|_ltarf|_current_tarif|_periode_tarifaire(_en_cours)?|_tarif_en_cours)$/ },
+  // The tariff period: LTARF / PTEC. NGTF (the calendar's name, e.g. "pointe mobile") is not one (see zlFindTariff).
+  tariff: { keys: [] },
   // Tempo: tomorrow's color (DEMAIN of the historic TIC). Today's color comes from the tariff period, or from
   // `entities.tempo` (any sensor whose state names a color, e.g. an RTE Tempo integration).
   tomorrow: { keys: ['tomorrow_color', 'demain'], id: /(_demain|_tomorrow_colou?r|_couleur_demain|_couleur_lendemain)$/ },
@@ -91,6 +93,7 @@ export function zlTierOf(text, names) {
   var byName = (Array.isArray(names) ? names : []).findIndex((n) => n && String(n).trim().toUpperCase() === u);
   if (byName >= 0) return byName + 1;
   if (/^[1-6]$/.test(u)) return Number(u);
+  if (zlNamesBoth(u)) return null;
   var hc = /^HC|\bHC\b|CREUSE|OFF.?PEAK/.test(u);
   var hp = !hc && /^HP|\bHP\b|PLEINE|PEAK/.test(u);
   var color = zlTempo(u);
@@ -173,10 +176,32 @@ export function zlDeviceEntities(hass, deviceId) {
 
 export function zlFindRole(hass, list, role) {
   var m = ZL_ROLES[role];
+  if (role === 'tariff') return zlFindTariff(hass, list);
   var hit = list.find((e) => m.keys.indexOf(e.translation_key) >= 0);
   if (!hit && m.id) hit = list.find((e) => m.id.test(e.entity_id)) || list.find((e) => m.id.test(zlBaseId(e.entity_id)));
   if (!hit && m.test) hit = list.find((e) => m.test(e.entity_id, hass.states[e.entity_id]));
   return hit ? hit.entity_id : undefined;
+}
+
+// Where the tariff period is read, best first: LTARF (Zigbee2MQTT names it `current_price`), then PTEC. Zigbee2MQTT's
+// `current_tarif` is the contract (NGTF `H PLEINE/CREUSE` or `TEMPO`, OPTARIF `HC..`), the same all day: only when the
+// meter gives nothing else (#112).
+export var ZL_TARIFF_SOURCES = [
+  { id: /(_ltarf|_current_price|_periode_tarifaire(_en_cours)?|_tarif_en_cours)$/ },
+  { key: 'active_register_tier_delivered', id: /(_ptec|_active_register_tier_delivered)$/ },
+  { key: 'current_tarif', id: /_current_tarif$/ },
+];
+// The first source with a value (Zigbee2MQTT lists the labels of both TIC modes, the other mode's stay unknown), else
+// the first one there. A `current_price` with a unit is a price, not LTARF.
+export function zlFindTariff(hass, list) {
+  var found = [];
+  ZL_TARIFF_SOURCES.forEach((src) => {
+    list.forEach((e) => {
+      var match = (src.key && e.translation_key === src.key) || src.id.test(e.entity_id) || src.id.test(zlBaseId(e.entity_id));
+      if (match && !hass.states[e.entity_id].attributes?.unit_of_measurement && found.indexOf(e.entity_id) < 0) found.push(e.entity_id);
+    });
+  });
+  return found.find((id) => !/^(unknown|unavailable|none|null|)$/i.test(String(hass.states[id].state ?? '').trim())) || found[0];
 }
 
 export function zlIsZlinky(dev) {

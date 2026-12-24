@@ -1,9 +1,9 @@
 // ── Base card ────────────────────────────────────────────────────────────────
 import { zlEsc, zlFmtLang, zlLang, zlT, zlUnitCase } from "./i18n-helpers.js";
-import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevice, zlFindRole, zlPriceAt, zlRegistryByDevice, zlTarifEdf, zlTempo, zlTierOf, zlZenDay } from "./entity-discovery.js";
+import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevice, zlFindRole, zlFindTariff, zlPriceAt, zlRegistryByDevice, zlTarifEdf, zlTempo, zlTierOf, zlZenDay } from "./entity-discovery.js";
 import { zlMorph } from "./dom-patching.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
-import { zlIsNight, zlPeriod, fitScene, zlSceneSvg } from "./illustrated-header.js";
+import { zlIsNight, zlPeriod, zlTariffLabel, fitScene, zlSceneSvg } from "./illustrated-header.js";
 import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
@@ -161,8 +161,10 @@ export class ZlinkyCard extends HTMLElement {
     // have a state: cache it and rebuild only when one of them changes (`hass.entities` is replaced on registry
     // updates, `_config` on setConfig; an entity whose state appears late, e.g. while HA starts, changes the count).
     var list = zlDeviceEntities(hass, deviceId);
+    // The tariff period also depends on the states: its sensor may get its value after the others.
+    var tariff = c.entities?.tariff || zlFindTariff(hass, list);
     var cache = this._resolved;
-    if (cache && cache.reg === hass.entities && cache.config === c && cache.r.deviceId === deviceId && cache.n === list.length) return cache.r;
+    if (cache && cache.r.ent.tariff === tariff && cache.reg === hass.entities && cache.config === c && cache.r.deviceId === deviceId && cache.n === list.length) return cache.r;
     var over = c.entities || {};
     var ent = {};
     // Phase entities first, so the single-phase matchers skip what they already took.
@@ -557,7 +559,7 @@ export class ZlinkyCard extends HTMLElement {
       var volts = this._numv(ent.voltage);
       if (volts != null && volts > 0) out.push({ l: 'TENSION', v: num(volts, 0), u: 'V' });
       if (subscribed != null) out.push({ l: 'ABONNT', v: num(subscribed, Number.isInteger(subscribed) ? 0 : 1), u: 'kVA' });
-      if (tariff) out.push({ l: 'TARIF', v: String(tariff).toUpperCase().slice(0, 7), u: '' });
+      if (tariff) out.push({ l: 'TARIF', v: zlTariffLabel(tariff), u: '' });
     }
     return out.length ? out : [{ l: '', v: '- - -', u: '' }];
   }

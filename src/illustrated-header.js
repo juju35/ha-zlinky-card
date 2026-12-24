@@ -1,14 +1,25 @@
 import { zlEsc } from "./i18n-helpers.js";
 
+// A contract's label that names both periods (`H PLEINE/CREUSE`, `HP/HC`), in upper case: not the current one (#112).
+export function zlNamesBoth(t) {
+  return (/CREUS/.test(t) && /PLEIN/.test(t)) || (/\bHC\b/.test(t) && /\bHP\b/.test(t));
+}
+
 // ── Illustrated header ───────────────────────────────────────────────────────
 // Tariff period from the meter's label: off-peak (`HC..`, `HEURE CREUSE`, `HCJB`…), peak (`HP..`, `HPJR`,
 // `HEURES PLEINES`…), English labels (`OFF PEAK`, `PEAK`), else null (Base, EJP, a tier number, an unknown label).
 export function zlPeriod(text) {
   var t = String(text || '').trim().toUpperCase();
-  if (!t) return null;
+  if (!t || zlNamesBoth(t)) return null;
   if (/^HC|\bHC\b|CREUS|OFF.?PEAK/.test(t)) return 'hc';
   if (/^HP|\bHP\b|PLEIN|PEAK/.test(t)) return 'hp';
   return null;
+}
+
+// The tariff on the meter's own screen, 7 characters: `H PLEIN` / `H CREUS` for LTARF's `HEURE PLEINE` / `HEURE CREUSE`,
+// as the Linky writes them.
+export function zlTariffLabel(text) {
+  return String(text || '').toUpperCase().trim().replace(/\s+/g, ' ').replace(/^HEURES? (?=PLEIN|CREUS)/, 'H ').slice(0, 7);
 }
 
 // Night picture: forced by illustration_theme, else Home Assistant's dark theme alone (a light theme keeps the day
