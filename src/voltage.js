@@ -180,12 +180,15 @@ export var ZlVoltageMixin = {
     var bar = (cls, top, bottom) => `<i class="${cls}" style="top:${y(top)}%;height:${(y(bottom) - y(top)).toFixed(2)}%"></i>`;
     var bars = v.days.map((d) => {
       var label = zlEsc(`${zlDayLabel(this._fmtLang(), d.t, this._hass.config?.time_zone)} · ${V(d.lo)} – ${V(d.hi)}`);
-      var past = (d.hi > high ? bar('hi', d.hi, high) + `<b class="hi" style="bottom:${(100 - y(d.hi)).toFixed(2)}%">${zlEsc(V(d.hi).replace(' V', ''))}</b>` : '') +
-        (d.lo < low ? bar('lo', low, d.lo) + `<b class="lo" style="top:${y(d.lo)}%">${zlEsc(V(d.lo).replace(' V', ''))}</b>` : '');
-      return `<button class="vday" data-action="volt-day" data-key="${d.key}" title="${label}" aria-label="${label}">${bar('in', Math.min(d.hi, high), Math.max(d.lo, low))}${past}</button>`;
+      // A whole day past a limit has nothing between them: its bar stops at its own nearest reading
+      var past = (d.hi > high ? bar('hi', d.hi, Math.max(d.lo, high)) + `<b class="hi" style="bottom:${(100 - y(d.hi)).toFixed(2)}%">${zlEsc(V(d.hi).replace(' V', ''))}</b>` : '') +
+        (d.lo < low ? bar('lo', Math.min(d.hi, low), d.lo) + `<b class="lo" style="top:${y(d.lo)}%">${zlEsc(V(d.lo).replace(' V', ''))}</b>` : '');
+      return `<button class="vday" data-action="volt-day" data-key="${d.key}" title="${label}" aria-label="${label}">${d.lo <= high && d.hi >= low ? bar('in', Math.min(d.hi, high), Math.max(d.lo, low)) : ''}${past}</button>`;
     }).join('');
     var at = n < 8 ? [0, n - 1] : [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1];
-    var marks = [...new Set(at)].map((i) => `<span style="left:${(((i + 0.5) / n) * 100).toFixed(1)}%">${zlEsc(i === n - 1 ? this._t('today') : this._voltDate(v.days[i].t, { day: 'numeric', month: 'short' }))}</span>`).join('');
+    // The meter may have been silent for days: the last one is then a date as the others
+    var today = zlDayKeyFmt(this._hass.config?.time_zone).format(Date.now());
+    var marks = [...new Set(at)].map((i) => `<span style="left:${(((i + 0.5) / n) * 100).toFixed(1)}%">${zlEsc(v.days[i].key === today ? this._t('today') : this._voltDate(v.days[i].t, { day: 'numeric', month: 'short' }))}</span>`).join('');
     return this._voltFrame(y, limits, `<div class="vbars">${bars}</div>`, marks);
   },
 

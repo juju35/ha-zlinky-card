@@ -34,6 +34,24 @@ test("three phases: each its own excursions, the days together; the days follow 
   assert.equal(zlVoltage({ a: rows(24) }, ["a"], LIMITS, "America/New_York").days.length, 2);
 });
 
+test("the chart: a whole day past a limit has no upside-down bar; the last day is today only when it is", () => {
+  const { ZlVoltageMixin } = loadCard("zlinky-card.js", ["ZlVoltageMixin"]);
+  const hass = { config: { time_zone: "UTC" }, locale: {} };
+  const month = (list) => {
+    const v = zlVoltage({ a: list }, ["a"], LIMITS, "UTC");
+    return ZlVoltageMixin._voltMonthHtml.call({ ...ZlVoltageMixin, _hass: hass, _fmtLang: () => "en", _t: (k) => k }, v, LIMITS, (x) => `${x} V`);
+  };
+  for (const [day, cls] of [[{ min: 254, mean: 255, max: 256 }, "hi"], [{ min: 200, mean: 202, max: 204 }, "lo"]]) {
+    const html = month(rows(24, Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, day]))));
+    assert.doesNotMatch(html, /height:-/);
+    assert.doesNotMatch(html, /class="in"/);
+    assert.match(html, new RegExp(`<i class="${cls}"`));
+  }
+  assert.match(month(rows(24)), /class="in"/);
+  assert.doesNotMatch(month(rows(48)), />today</);
+  assert.match(month(rows(2).map((r) => ({ ...r, start: Date.now() }))), />today</);
+});
+
 test("voltage_limits: two rising numbers, else the usual ones", () => {
   assert.deepEqual(plain(zlVoltLimits({ voltage_limits: [216, 244] })), [216, 244]);
   for (const bad of [undefined, [253, 207], [200], "207", ["a", "b"]]) assert.deepEqual(plain(zlVoltLimits({ voltage_limits: bad })), LIMITS);
