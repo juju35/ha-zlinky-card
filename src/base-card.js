@@ -2,6 +2,7 @@
 import { zlEsc, zlFmtLang, zlLang, zlT, zlUnitCase } from "./i18n-helpers.js";
 import { ZL_TEMPO_COLORS, ZL_TIERS, ZL_ZEN_COLORS, zlDeviceEntities, zlFindDevice, zlFindRole, zlFindTariff, zlPriceAt, zlRegistryByDevice, zlTarifEdf, zlTempo, zlTierOf, zlZenDay } from "./entity-discovery.js";
 import { zlMorph } from "./dom-patching.js";
+import { ZL_VOLT_STYLES, ZlVoltageMixin } from "./voltage.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlTariffLabel, fitScene, zlSceneSvg } from "./illustrated-header.js";
 import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
@@ -63,7 +64,7 @@ export class ZlinkyCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     this._config = Object.assign({
       show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true,
-      show_load_pill: true,
+      show_load_pill: true, show_voltage: true,
     }, config);
     // show_title / show_subtitle: the header's title / subtitle, hidden by the stylesheet
     this.toggleAttribute?.("hide-title", config.show_title === false);
@@ -207,11 +208,12 @@ export class ZlinkyCard extends HTMLElement {
     var hass = this._hass;
     this._fetchStats(r);
     this._fetchCompare(r);
+    this._fetchVoltage(r);
     var states = JSON.stringify(Object.keys(r.ent).map((k) => {
       var s = r.ent[k] && hass.states[r.ent[k]];
       return s ? s.state : null;
     }));
-    var sig = JSON.stringify([this._lang(), this._fmtLang(), zlIsNight(hass, this._config), r.deviceId, r.n, this._zoomed, this._statsKey, this._statsVer, this._cmpVer, states, this._prices(), this._subscribed(), this._subscription()]);
+    var sig = JSON.stringify([this._lang(), this._fmtLang(), zlIsNight(hass, this._config), r.deviceId, r.n, this._zoomed, this._statsKey, this._statsVer, this._cmpVer, states, this._prices(), this._subscribed(), this._subscription(), this._voltSig()]);
     if (sig === this._sig) return;
     this._sig = sig;
     this._r = r;
@@ -458,6 +460,8 @@ export class ZlinkyCard extends HTMLElement {
       c, ent, lang, name, online, watts, va, main, mainUnit, subscribed, pct, level, sub, tariff, producing,
       period: this._periodOf(tariff, ent),
       color: producing ? ZL_PRODUCE_COLOR : ZL_LOAD_COLORS[level],
+      // A high load, the production and a lost meter come before the voltage excursions of the last 30 days
+      volt: online && !producing && level === 'low' ? this._voltStatus() : '',
       statusText: !online ? this._t('offline') : producing ? this._t('producing') : this._t(`load_${level}`),
       mainText: main != null ? zlPower(lang, main, mainUnit) : '—',
       screens: this._screens({ ent, lang, online, va, watts, subscribed, tariff }),
@@ -520,7 +524,7 @@ export class ZlinkyCard extends HTMLElement {
     var state = !m.online ? 'off' : m.producing ? 'prod' : 'cons';
     var zoom = this._zoomButton();
     var night = zlIsNight(this._hass, this._config);
-    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${night ? ' night' : ''}${zoom ? ' zbtn' : ''}`;
+    var cls = `banner zl-${state}${m.period ? ` zl-${m.period}` : ''}${night ? ' night' : ''}${zoom ? ' zbtn' : ''}${m.volt ? ' zl-volt' : ''}`;
     // The detail button sits in the banner's top right corner; the picture steps aside from it (.zbtn).
     return `<div class="${cls}">${zlSceneSvg(state, m.period, night, m.screens?.[0]?.v)}<div class="ground"></div>` +
       `<div class="header${titles.indexOf('class="sub"') >= 0 ? ' sub2' : ''}">${m.logo}${titles}</div>${zoom}</div>`;
@@ -844,8 +848,8 @@ export class ZlinkyCard extends HTMLElement {
 
     var head = banner
       ? this._banner(m, this._titles(m, this._bannerSub(m)))
-      : '<div class="header sub2">' + m.logo + this._titles(m, m.sub) + this._zoomButton() + '</div>';
-    this._setHtml(this._styles(m.color) + '<ha-card>' + head + hero(banner ? stats : '') + this._tempo(ent) + (banner ? '' : stats) + graph + (r.linky ? this._daysHtml(lang) : '') + this._costHtml(lang) + this._compareHtml(lang) + index + phases +
+      : `<div class="header sub2${m.volt ? ' zl-volt' : ''}">` + m.logo + this._titles(m, m.sub) + this._zoomButton() + '</div>';
+    this._setHtml(this._styles(m.color) + '<ha-card>' + head + hero(banner ? stats : '') + this._tempo(ent) + (banner ? '' : stats) + graph + this._voltHtml(ent) + (r.linky ? this._daysHtml(lang) : '') + this._costHtml(lang) + this._compareHtml(lang) + index + phases +
     '</ha-card>');
   }
 
@@ -974,7 +978,7 @@ export class ZlinkyCard extends HTMLElement {
   // The status pill. On a narrow card it shows its dot only: the status stays in its tooltip and accessible name.
   _pill(m) {
     if (this._config.show_load_pill === false) return '';
-    var s = zlEsc(m.statusText);
+    var s = zlEsc(m.volt || m.statusText);
     return `<span class="st" role="img" title="${s}" aria-label="${s}"><span class="dot"></span><span class="stt">${s}</span></span>`;
   }
 
@@ -1054,11 +1058,12 @@ export class ZlinkyCard extends HTMLElement {
     var banner = this._bannerOn();
     var titles = this._titles(m, null);
     var extra = lines.join('') + this._tempoMini(m.ent);
+    var volt = m.linky || this._config.show_voltage === false ? '' : this._voltChip(m.ent, this._numv(m.ent.voltage));
     return this._styles(m.color) + '<ha-card class="mini">' +
-      (banner ? this._banner(m, titles) : '<div class="header">' + m.logo + titles + this._zoomButton() + '</div>') +
+      (banner ? this._banner(m, titles) : `<div class="header${m.volt ? ' zl-volt' : ''}">` + m.logo + titles + this._zoomButton() + '</div>') +
       '<div class="content">' + this._picture(m) +
         '<div class="info">' +
-          this._big(m.ent.apparent_power || m.ent.power, m.mainText) +
+          (volt ? '<div class="vrow">' : '') + this._big(m.ent.apparent_power || m.ent.power, m.mainText) + (volt ? `${volt}</div>` : '') +
           this._loadBar(m) +
         '</div>' + (extra ? `<div class="extra">${extra}</div>` : '') + '</div>' +
     '</ha-card>';
@@ -1071,6 +1076,7 @@ export class ZlinkyCard extends HTMLElement {
       this._toggleZoom(ev);
       return;
     }
+    if (this._voltAction(el)) return;
     if (el.dataset.action === 'day') {
       this._pickDay(Number(el.dataset.day));
       return;
@@ -1087,7 +1093,7 @@ export class ZlinkyCard extends HTMLElement {
   }
 
   _styles(color) {
-    return '<style>' +
+    return '<style>' + ZL_VOLT_STYLES +
       ':host { display: block; height: 100%; --zl-color: ' + (color || ZL_LOAD_COLORS.off) + '; --zl-green: color-mix(in srgb, #9ab00f 50%, var(--primary-text-color, #212121)); }' +
       // A size container: on a narrow card (Sections view, 6 columns) its parts follow the card's width (see @container).
       'ha-card { height: 100%; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }' +
@@ -1292,3 +1298,5 @@ export class ZlinkyCard extends HTMLElement {
     '</style><div class="sizer" aria-hidden="true">' + '<i></i> '.repeat(10) + '</div>';
   }
 }
+
+Object.assign(ZlinkyCard.prototype, ZlVoltageMixin);

@@ -11,7 +11,7 @@ export function zlPriceList(price) {
   return Array.isArray(price) || typeof price === 'string';
 }
 
-export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, illustration_theme: 'auto',
+export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_voltage: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, illustration_theme: 'auto',
   load_warning: ZL_LOAD_WARNING, load_critical: ZL_LOAD_CRITICAL };
 
 export class ZlinkyCardEditor extends HTMLElement {
@@ -102,6 +102,7 @@ export class ZlinkyCardEditor extends HTMLElement {
           { name: 'show_tempo', selector: { boolean: {} } },
           { name: 'show_cost', selector: { boolean: {} } },
           { name: 'show_load_pill', selector: { boolean: {} } },
+          { name: 'show_voltage', selector: { boolean: {} } },
         ].concat(mini ? [{ name: 'zoom', selector: { boolean: {} } }] : []),
       },
       // Illustrated header (both cards): a 90 px banner, day or night.
@@ -140,7 +141,7 @@ export class ZlinkyCardEditor extends HTMLElement {
       },
     ];
     if (live) return fields.concat(shared);
-    var hidden = new Set(['entities', 'load_warning', 'load_critical', 'show_index', 'show_phases', 'show_load_pill', 'power_unit']);
+    var hidden = new Set(['entities', 'load_warning', 'load_critical', 'show_index', 'show_phases', 'show_load_pill', 'show_voltage', 'power_unit']);
     return fields.concat(shared.filter((f) => !hidden.has(f.name)).map((f) => f.type === 'grid'
       ? { ...f, schema: f.schema.filter((item) => !hidden.has(item.name)) } : f).filter((f) => !f.schema || f.schema.length));
   }
