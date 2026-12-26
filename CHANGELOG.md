@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.28.0 - 2026-12-26
+
+### Features
+- **Voltage over 30 days**: a bar per day against the limits (207 to 253 V, `voltage_limits` for others). One line while all is well; with a peak or a dip, the section opens by itself with its day, its hour and by how much, and the header's pill counts them. A tap on a day shows it hour by hour.
+- **Copy the record**: every excursion of the 30 days as text, for your grid operator.
+- Mini card: the voltage beside the reading, or its latest peak or dip and the day.
+- `show_voltage: false` removes the section and the chip.
+
 ## 1.27.1 - 2026-12-24
 
 ### Fixes
