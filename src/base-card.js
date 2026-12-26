@@ -5,7 +5,7 @@ import { zlMorph } from "./dom-patching.js";
 import { ZL_VOLT_STYLES, ZlVoltageMixin } from "./voltage.js";
 import { zlAbbr, zlMeterArt } from "./artwork.js";
 import { zlIsNight, zlPeriod, zlTariffLabel, fitScene, zlSceneSvg } from "./illustrated-header.js";
-import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
+import { ZL_COMPARE_DAYS, ZL_COMPARE_REFRESH, ZL_COMPARE_SAME, ZL_LINKY_DAYS, ZL_LOAD_COLORS, ZL_LOAD_CRITICAL, ZL_LOAD_WARNING, ZL_PRODUCE_COLOR, ZL_PRODUCE_HOLD, ZL_STATS_REFRESH, ZL_STATS_RETRY, zlAmps, zlBase, zlCompare, zlDayLabel, zlHcRanges, zlInRanges, zlKwh, zlLinkyIds, zlStatisticIds, zlLoadLevel, zlMinuteOfDay, zlMoney, zlBillingDay, zlBillingPeriod, zlMonthProgress, zlNum, zlOffPeakAt, zlOffPeakDayShare, zlOffPeakKwh, zlPct, zlPower, zlSpark, zlSumKnown, zlSumRows, zlTimeFmt } from "./formatting.js";
 
 export var zlUidN = 0;
 
@@ -320,7 +320,8 @@ export class ZlinkyCard extends HTMLElement {
     var wantDays = !!(lk && c.show_graph && !this._compact());
     // The off-peak share reads the same statistics: no request of its own.
     var hcAt = this._offPeakAt(r);
-    key += `|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}|${hcAt.join(',')}`;
+    var billing = this._billingDay();
+    key += `|${billing}|${wantDays ? 1 : 0}|${r.linkyCost ? 1 : 0}|${hcAt.join(',')}`;
     var fresh = this._statsKey === key && Date.now() - (this._statsAt || 0) < ZL_STATS_REFRESH;
     // Nothing to fetch when neither the tiles (or the mini's "today" line), the cost section nor the curve are shown.
     // HA Linky always fetches: its meter screens and its main reading are statistics too.
@@ -330,8 +331,13 @@ export class ZlinkyCard extends HTMLElement {
     this._statsAt = Date.now();
     var failed = false;
     // A missing change is valid for a sparse tier. A failed request invalidates the whole period.
+    var tz = hass.config?.time_zone;
+    // The months follow the bill with `billing_start_day` (#114), the calendar otherwise.
+    var span = (period, offset) => (period === 'month' && billing > 1
+      ? { fixed_period: zlBillingPeriod(Date.now(), tz, billing, offset) }
+      : { calendar: { period: period, offset: offset } });
     var change = (period, offset, id) => hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: id,
-      calendar: { period: period, offset: offset }, types: ['change'], units: { energy: 'kWh' } })
+      ...span(period, offset), types: ['change'], units: { energy: 'kWh' } })
       .then((x) => (x?.change != null ? Number(x.change) : null));
     var curve = wantCurve
       ? hass.callWS({ type: 'recorder/statistics_during_period', statistic_ids: [curveId], period: '5minute', types: ['mean', 'max'],
@@ -374,7 +380,7 @@ export class ZlinkyCard extends HTMLElement {
     // HA Linky's own cost statistic (€ per period), when the app prices the data; missing is not a failure.
     var costs = r.linkyCost
       ? Promise.all(periods.map((p) => hass.callWS({ type: 'recorder/statistic_during_period', statistic_id: `${r.ent.energy}_cost`,
-        calendar: { period: p[1], offset: p[2] }, types: ['change'] })
+        ...span(p[1], p[2]), types: ['change'] })
         .then((x) => (x?.change != null ? Number(x.change) : null)).catch(() => null)))
       : Promise.resolve([]);
     var days = wantDays
@@ -688,6 +694,14 @@ export class ZlinkyCard extends HTMLElement {
       (this._prices().some((x) => x > 0) || ['week', 'month', 'last_month'].some((k) => this._linkyCost(k) != null));
   }
 
+  _billingDay() { return zlBillingDay(this._config.billing_start_day); }
+
+  // A period's name: a month that follows the bill is no longer "this month".
+  _periodName(key) {
+    var own = { month: 'period', last_month: 'last_period', projection: 'period_projection', vs_last: 'vs_last_period' }[key];
+    return this._t(own && this._billingDay() > 1 ? own : key);
+  }
+
   // `subscription`: the monthly subscription, a number or a sensor giving it; 0 without one.
   _subscription() {
     var x = this._config.subscription;
@@ -706,7 +720,7 @@ export class ZlinkyCard extends HTMLElement {
     var week = this._costValue(s.week, 'week');
     var last = this._costValue(s.last_month, 'last_month');
     var month = this._costValue(s.month, 'month');
-    var prog = zlMonthProgress(Date.now(), this._hass.config?.time_zone);
+    var prog = zlMonthProgress(Date.now(), this._hass.config?.time_zone, this._billingDay());
     // HA Linky's month stops at yesterday: only the whole days elapsed count.
     var elapsed = this._resolve().linky ? Math.floor(prog.elapsed) : prog.elapsed;
     var estimate = month != null && elapsed >= 1 ? (month / elapsed) * prog.days + sub : null;
@@ -714,13 +728,13 @@ export class ZlinkyCard extends HTMLElement {
     if (week == null && last == null && estimate == null) return '';
     var rows = [];
     if (week != null) rows.push(`<div class="row"><span>${zlEsc(this._t('week'))}</span><span class="rv">${zlEsc(this._money(week))}</span></div>`);
-    if (last != null) rows.push(`<div class="row"><span>${zlEsc(this._t('last_month'))}</span><span class="rv">${zlEsc(this._money(last))}</span></div>`);
+    if (last != null) rows.push(`<div class="row"><span>${zlEsc(this._periodName('last_month'))}</span><span class="rv">${zlEsc(this._money(last))}</span></div>`);
     if (estimate != null) {
-      rows.push(`<div class="row cost-est"><span>${zlEsc(this._t('projection'))}</span><span class="rv">${zlEsc(this._money(estimate))}</span></div>`);
+      rows.push(`<div class="row cost-est"><span>${zlEsc(this._periodName('projection'))}</span><span class="rv">${zlEsc(this._money(estimate))}</span></div>`);
       if (last > 0) {
         var pct = Math.round(((estimate - last) / last) * 100);
         var trend = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-        var txt = this._t('vs_last').replace('{p}', `${pct > 0 ? '+' : pct < 0 ? '−' : '±'}${zlNum(lang, Math.abs(pct), 0)} %`);
+        var txt = this._periodName('vs_last').replace('{p}', `${pct > 0 ? '+' : pct < 0 ? '−' : '±'}${zlNum(lang, Math.abs(pct), 0)} %`);
         rows.push(`<div class="row cmp-verdict cost-trend ${trend}"><span>${zlEsc(txt)}</span></div>`);
       }
     }
@@ -793,7 +807,7 @@ export class ZlinkyCard extends HTMLElement {
       var tiles = (r.linky ? ['week', 'month', 'last_month'] : ['today', 'yesterday', 'month']).map((k) => [k, this._stats[k]])
         .map(([k, v]) => {
           var cost = this._cost(v, k);
-          return `<div class="tile"><span class="tl">${this._t(k)}</span>` +
+          return `<div class="tile"><span class="tl">${this._periodName(k)}</span>` +
             `<span class="tv">${v == null ? '—' : `${zlNum(lang, v, v < 100 ? 1 : 0)}<small> kWh</small>`}</span>` +
             (cost ? `<span class="tc">${zlEsc(cost)}</span>` : '') + '</div>';
         });
@@ -1051,7 +1065,7 @@ export class ZlinkyCard extends HTMLElement {
     var lines = [];
     if (today != null) {
       // Each part is kept whole: on a narrow card the line wraps between them instead of cutting the cost off.
-      var parts = [this._t(lineKey), `${zlNum(m.lang, today, today < 100 ? 1 : 0)} kWh`, this._cost(today, lineKey)].filter((x) => x);
+      var parts = [this._periodName(lineKey), `${zlNum(m.lang, today, today < 100 ? 1 : 0)} kWh`, this._cost(today, lineKey)].filter((x) => x);
       var segs = parts.map((x, i) => `<span class="seg">${zlEsc(x)}${i < parts.length - 1 ? ' ·' : ''}</span>`).join(' ');
       lines.push(`<div class="line"><ha-icon icon="mdi:calendar-today"></ha-icon><span>${segs}</span></div>`);
     }

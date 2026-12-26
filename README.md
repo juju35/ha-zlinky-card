@@ -193,6 +193,7 @@ entities:
 | `tarif_edf` | both | `false` | Take the prices per kWh, the subscribed power and the Tempo colors from the [Tarif EDF](#tarif-edf) integration (each only when you don't set it yourself) |
 | `price` | both | — | Price per kWh, shows the cost of each consumption (currency from Home Assistant): a number, a sensor giving the current price per kWh, or [one price per tier](#price-per-tier) |
 | `subscription` | both | — | Monthly subscription, a number or a sensor giving it (sensor: YAML only), added to last month and the month-end estimate of the [cost section](#cost-section) |
+| `billing_start_day` | both | `1` | The day of the month your bill starts on, 1 to 28: the monthly amounts run from it instead of the 1st (see [Cost section](#cost-section)) |
 | `tiers` | both | `Index 1`… | Names of the tiers, in order (`[Off-peak, Peak]`, Tempo colors…) |
 | `show_stats` | both | `true` | Today / yesterday / this month |
 | `show_graph` | both | `true` | 24 h power curve |
@@ -271,7 +272,10 @@ With a `price`, the full card adds a **Cost** section under the 24 h graph: this
 type: custom:zlinky-card
 price: [0.1696, 0.2146]
 subscription: 15.65   # or a sensor giving it
+billing_start_day: 15 # billed from the 15th to the 15th
 ```
+
+**Your bill doesn't start on the 1st?** Set `billing_start_day` (1 to 28): this month, last month and the estimate then run from that day to the same day of the next month, in the tiles as in this section, for the kWh, the cost and the off-peak share. They read *This period*, *Last period* and *Period-end estimate*.
 
 The estimate spreads this month's energy cost so far over the whole month, at the same pace, in Home Assistant's time zone; it shows from the second day of the month, a few hours saying little of a whole month. Each period is priced like the consumption tiles: with [one price per tier](#price-per-tier), each tier's kWh at its own price; with a single price that changes (a sensor), at the current price. Two more statistics queries (this week, last month, and as many per tier) are made every 5 minutes, only while the section is shown. Hide it with `show_cost: false`. The mini card doesn't show it, even unfolded.
 
