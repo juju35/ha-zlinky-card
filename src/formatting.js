@@ -177,9 +177,8 @@ export function zlCompare(hours, c, tz) {
   return { total: total, hc: hc, days: days, base: base, hchp: hchp };
 }
 
-// How far into its month `now` is, in Home Assistant's time zone: { elapsed, days } in days (elapsed counts the
-// hours of the current day too), for the month-end estimate.
-export function zlMonthProgress(now, tz) {
+// The date and time in a time zone (the browser's for an unknown one): { year, month, day, hour, minute }.
+function zlDateParts(now, tz) {
   var fmt;
   try {
     fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz || undefined, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -188,8 +187,46 @@ export function zlMonthProgress(now, tz) {
   }
   var p = {};
   fmt.formatToParts(new Date(now)).forEach((x) => { p[x.type] = Number(x.value); });
-  var days = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
-  return { elapsed: p.day - 1 + (p.hour * 60 + p.minute) / 1440, days: days };
+  return p;
+}
+
+// `billing_start_day`: the day of the month a bill starts on, 1 to 28 (every month has it); 1, the calendar month,
+// for anything else.
+export function zlBillingDay(v) {
+  var n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 28 ? n : 1;
+}
+
+// The first day of the billing month `now` is in (`offset` months later), as a UTC midnight standing for that date.
+function zlBillingDate(p, day, offset) {
+  return Date.UTC(p.year, p.month - 1 + offset - (p.day < day ? 1 : 0), day);
+}
+
+// How far into its (billing) month `now` is, in Home Assistant's time zone: { elapsed, days } in days (elapsed counts
+// the hours of the current day too), for the month-end estimate.
+export function zlMonthProgress(now, tz, day = 1) {
+  var p = zlDateParts(now, tz);
+  var start = zlBillingDate(p, day, 0);
+  return {
+    elapsed: (Date.UTC(p.year, p.month - 1, p.day) - start) / 86400000 + (p.hour * 60 + p.minute) / 1440,
+    days: (zlBillingDate(p, day, 1) - start) / 86400000,
+  };
+}
+
+// The billing month `offset` months away (0: the current one, -1: the last) as the recorder's fixed period: from its
+// first midnight in Home Assistant's time zone to the next one's, open for the current one.
+export function zlBillingPeriod(now, tz, day, offset) {
+  var p = zlDateParts(now, tz);
+  var midnight = (n) => {
+    var date = zlBillingDate(p, day, n), at = date;
+    // The offset of the time zone at that date, read twice: it can change that very day.
+    for (var i = 0; i < 2; i++) {
+      var q = zlDateParts(at, tz);
+      at += date - Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute);
+    }
+    return new Date(at).toISOString();
+  };
+  return offset < 0 ? { start_time: midnight(offset), end_time: midnight(offset + 1) } : { start_time: midnight(offset) };
 }
 
 // HA Linky (bokub/ha-linky): the app imports the meter's data from Enedis as long-term statistics, without any

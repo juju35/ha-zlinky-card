@@ -4,7 +4,8 @@ import { loadCard } from "./load.mjs";
 import { readFileSync } from "node:fs";
 import { source } from "./source.mjs";
 
-const { ZlinkyCard, ZlinkyMiniCard, zlFindDevice, zlSpark, zlMorph, ZlI18n, zlLang, zlNum, zlMoney, zlCompare, zlHcRanges, zlPeriod, zlTierOf, customElements } = loadCard("zlinky-card.js", [
+const { ZlinkyCard, ZlinkyMiniCard, zlFindDevice, zlSpark, zlMorph, ZlI18n, zlLang, zlNum, zlMoney, zlCompare, zlHcRanges, zlPeriod, zlTierOf, zlBillingDay, zlBillingPeriod, zlMonthProgress, customElements } = loadCard("zlinky-card.js", [
+  "zlBillingDay", "zlBillingPeriod", "zlMonthProgress",
   "ZlinkyCard",
   "ZlinkyMiniCard",
   "zlFindDevice",
@@ -1617,6 +1618,47 @@ test("cost section: no estimate on the first day of the month, nothing without a
   await tick();
   assert.ok(!none.shadowRoot.innerHTML.includes("mdi:cash-multiple"));
   assert.ok(!calls.some((c) => c.calendar?.period === "week"));
+});
+
+test("billing_start_day: the months run from the bill's day, in Home Assistant's time zone (#114)", () => {
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const span = (now, day, offset, tz = "Europe/Paris") => plain(zlBillingPeriod(Date.parse(now), tz, day, offset));
+  // Before the day: the bill started last month; clocks change between its two ends.
+  assert.deepEqual(span("2026-11-10T12:00:00Z", 15, 0), { start_time: "2026-10-14T22:00:00.000Z" });
+  assert.deepEqual(span("2026-11-10T12:00:00Z", 15, -1), { start_time: "2026-09-14T22:00:00.000Z", end_time: "2026-10-14T22:00:00.000Z" });
+  assert.deepEqual(span("2026-12-20T12:00:00Z", 15, -1), { start_time: "2026-11-14T23:00:00.000Z", end_time: "2026-12-14T23:00:00.000Z" });
+  // The day itself, from midnight in Paris (23:00 UTC the day before); over the new year; west of Greenwich.
+  assert.deepEqual(span("2026-12-14T23:30:00Z", 15, 0), { start_time: "2026-12-14T23:00:00.000Z" });
+  assert.deepEqual(span("2027-01-03T12:00:00Z", 15, 0), { start_time: "2026-12-14T23:00:00.000Z" });
+  assert.deepEqual(span("2026-12-20T12:00:00Z", 15, 0, "America/Toronto"), { start_time: "2026-12-15T05:00:00.000Z" });
+  assert.deepEqual(plain(zlMonthProgress(Date.parse("2027-01-03T11:00:00Z"), "Europe/Paris", 15)), { elapsed: 19.5, days: 31 });
+  assert.deepEqual(plain(zlMonthProgress(Date.parse("2026-11-15T11:00:00Z"), "Europe/Paris")), { elapsed: 14.5, days: 30 });
+  assert.deepEqual([15, "15", 1, 0, 29, 31, 2.5, "x", undefined].map(zlBillingDay), [15, 15, 1, 1, 1, 1, 1, 1, 1]);
+});
+
+test("billing_start_day: the tiles, the cost and the estimate follow the bill and say so (#114)", async (t) => {
+  // 25 Nov, midnight in Paris: 10 days of the 30 from 15 Nov to 15 Dec.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-24T23:00:00Z") });
+  const calls = [];
+  const callWS = (msg) => {
+    calls.push(msg);
+    if (msg.type !== "recorder/statistic_during_period") return Promise.resolve({});
+    if (msg.fixed_period) return Promise.resolve({ change: msg.fixed_period.end_time ? 300 : 100 });
+    return Promise.resolve({ change: { day: 5, week: 20 }[msg.calendar.period] ?? 999 });
+  };
+  const hass = zhaHass({ callWS });
+  hass.config = { time_zone: "Europe/Paris", currency: "EUR" };
+  const card = make(ZlinkyCard, hass, { price: 0.2, billing_start_day: 15, language: "en" });
+  await tick();
+  assert.ok(!calls.some((c) => c.calendar?.period === "month"));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.filter((c) => c.fixed_period).map((c) => c.fixed_period))), [
+    { start_time: "2026-11-14T23:00:00.000Z" },
+    { start_time: "2026-10-14T22:00:00.000Z", end_time: "2026-11-14T23:00:00.000Z" },
+  ]);
+  // 100 kWh × 0.2 = 20 € in 10 days → 60 € over 30.
+  assert.deepEqual(costRows(card.shadowRoot.innerHTML), ["Cost", "This week: €4.00", "Last period: €60.00", "Period-end estimate: €60.00", "±0 % vs last period"]);
+  assert.match(card.shadowRoot.innerHTML, /<span class="tl">This period<\/span><span class="tv">100/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /This month|Last month/);
 });
 
 test("cost section: tier prices price last month per tier, a subscription sensor, hidden on the mini card", async (t) => {

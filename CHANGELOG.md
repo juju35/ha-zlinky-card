@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.29.0 - 2026-12-26
+
+### Features
+- **`billing_start_day`**: the day of the month your bill starts on, 1 to 28. This month, last month, the month-end estimate and the off-peak share then follow the bill, from the 15th to the 15th for example, instead of the calendar month; also with HA Linky and in the visual editor (#114).
+
 ## 1.28.0 - 2026-12-26
 
 ### Features

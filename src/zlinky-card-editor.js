@@ -11,7 +11,7 @@ export function zlPriceList(price) {
   return Array.isArray(price) || typeof price === 'string';
 }
 
-export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_voltage: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, illustration_theme: 'auto',
+export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_voltage: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, billing_start_day: 1, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, illustration_theme: 'auto',
   load_warning: ZL_LOAD_WARNING, load_critical: ZL_LOAD_CRITICAL };
 
 export class ZlinkyCardEditor extends HTMLElement {
@@ -76,7 +76,8 @@ export class ZlinkyCardEditor extends HTMLElement {
           : [{ name: 'subscribed_power', selector: { number: { min: 3, max: 36, step: 1, mode: 'box', unit_of_measurement: 'kVA' } } }])
           .concat(zlPriceList(this._config.price) ? [] : [{ name: 'price', selector: { number: { min: 0, max: 2, step: 0.0001, mode: 'box' } } }])
           // A sensor as the subscription stays YAML only.
-          .concat(typeof this._config.subscription === 'string' ? [] : [{ name: 'subscription', selector: { number: { min: 0, max: 200, step: 0.01, mode: 'box' } } }]),
+          .concat(typeof this._config.subscription === 'string' ? [] : [{ name: 'subscription', selector: { number: { min: 0, max: 200, step: 0.01, mode: 'box' } } }])
+          .concat([{ name: 'billing_start_day', selector: { number: { min: 1, max: 28, step: 1, mode: 'box' } } }]),
       },
       // Prices, subscribed power and Tempo colors from the Tarif EDF integration.
       { name: 'tarif_edf', selector: { boolean: {} } },
