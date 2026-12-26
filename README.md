@@ -272,7 +272,7 @@ With a `price`, the full card adds a **Cost** section under the 24 h graph: this
 type: custom:zlinky-card
 price: [0.1696, 0.2146]
 subscription: 15.65   # or a sensor giving it
-billing_start_day: 15 # billed from the 15th to the 15th
+billing_start_day: 15 # billed from the 15th to the 14th
 ```
 
 **Your bill doesn't start on the 1st?** Set `billing_start_day` (1 to 28): this month, last month and the estimate then run from that day to the same day of the next month, in the tiles as in this section, for the kWh, the cost and the off-peak share. They read *This period*, *Last period* and *Period-end estimate*.
