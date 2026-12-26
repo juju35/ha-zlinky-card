@@ -8,6 +8,7 @@ import "./dom-patching.js";
 import "./artwork.js";
 import "./illustrated-header.js";
 import "./formatting.js";
+import "./voltage.js";
 import "./base-card.js";
 import "./mini-card.js";
 import "./zlinky-card-editor.js";

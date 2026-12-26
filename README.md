@@ -55,6 +55,7 @@ The card opens on an illustrated header (the meter in its cabinet on the garden 
 - Load gauge against your subscribed power (kVA, a number or a sensor), colored green / orange / red (thresholds adjustable)
 - **Today**, **yesterday** and **this month**'s consumption from Home Assistant's long-term statistics, with the cost when a price per kWh is set
 - 24 h power curve with its peak (the highest reading, not the highest 5-minute mean), on a real time axis (a gap in the recorder's data shows as a break in the line)
+- **Voltage over 30 days**, day by day against its limits (207 to 253 V): one line while all is well, open with each peak and dip otherwise, any day hour by hour, and the record to copy for your grid operator
 - Tempo contract: today's color (from the tariff period) and tomorrow's once announced (from `DEMAIN`, or any sensor naming a color)
 - EDF Zen Flex contract: today's day type, Éco, Sobriété or Bonus (from the tariff period, or a day-type sensor such as [edf-zen-flex](https://github.com/AuroreVgn/edf-zen-flex)'s) and tomorrow's
 - Cost section: this week, last month and a month-end estimate (this month's pace spread over the whole month, plus your subscription), with the change against last month
@@ -162,6 +163,8 @@ show_index: true
 show_phases: true
 show_logo: true
 show_cost: true
+show_voltage: true
+voltage_limits: [207, 253]
 illustration: true
 illustration_theme: auto
 language: en
@@ -197,6 +200,8 @@ entities:
 | `show_phases` | both | `true` | Per-phase details (three-phase meters only) |
 | `show_logo` | both | `true` | Round status icon in the header (a flash on the illustrated header, in the status color) |
 | `show_cost` | full | `true` | The [cost section](#cost-section) (needs a `price`) |
+| `show_voltage` | both | `true` | The [voltage over 30 days](#voltage-over-30-days) (the mini card's voltage chip) |
+| `voltage_limits` | both | `[207, 253]` | The lowest and highest voltage, in V (230 V ± 10 % by default). YAML only |
 | `show_tempo` | both | `true` | Tempo colors, or Zen Flex day types, of today and tomorrow (only on those contracts; two dots on the mini card) |
 | `show_load_pill` | both | `true` | Load status pill at the top right of the header (Low / Moderate / High load). `false` hides it. Set from the visual editor too |
 | `power_unit` | both | `VA` | Label of the apparent-power unit, on the big readout and the drawn meter (e.g. `W` to read it as watts). Only relabels the unit — the value stays the meter's apparent power (`SINSTS` / `PAPP`), with no conversion |
@@ -269,6 +274,19 @@ subscription: 15.65   # or a sensor giving it
 ```
 
 The estimate spreads this month's energy cost so far over the whole month, at the same pace, in Home Assistant's time zone; it shows from the second day of the month, a few hours saying little of a whole month. Each period is priced like the consumption tiles: with [one price per tier](#price-per-tier), each tier's kWh at its own price; with a single price that changes (a sensor), at the current price. Two more statistics queries (this week, last month, and as many per tier) are made every 5 minutes, only while the section is shown. Hide it with `show_cost: false`. The mini card doesn't show it, even unfolded.
+
+### Voltage over 30 days
+
+The voltage of the last 30 days, from the lowest to the highest reading of each day, with the limits it should stay within: 230 V ± 10 % by default, 207 to 253 V (`voltage_limits` for others). While it does, the section is one line (*224 to 246 V over 30 days*). Past a limit, it opens by itself: the peak or the dip on the chart, its day, its hour and by how much, and the header's pill says how many. A tap on a day shows it hour by hour; on a three-phase meter each excursion names its phase.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage.png" alt="Voltage with a peak and a dip" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage-dark.png" alt="Voltage with a peak and a dip, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage-day.png" alt="A day hour by hour" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage-day-dark.png" alt="A day hour by hour, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage-quiet.png" alt="Voltage within its limits" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/card-voltage-quiet-dark.png" alt="Voltage within its limits, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/mini-voltage.png" alt="Mini card after a voltage peak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/mini-voltage-dark.png" alt="Mini card after a voltage peak, dark" width="400"> |
+
+**Copy the record** gives the period, the limits and every excursion as text, for a message to your grid operator. The figures are indicative: Home Assistant keeps, that long, the lowest and highest readings of each hour, while the regulations speak of averages over 10 minutes. The voltage sensor needs long-term statistics (`state_class: measurement`, as with ZHA and Zigbee2MQTT); the section stays hidden without them, and in HA Linky mode.
 
 ### Contract comparison
 

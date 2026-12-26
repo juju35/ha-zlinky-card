@@ -174,6 +174,13 @@ export async function animate(shot, { icons = {}, hass = {}, extra = "", fps = 2
 }
 
 const icons = {
+  "chevron-right": "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
+  "chevron-down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
+  "arrow-up-bold": "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z",
+  "arrow-down-bold": "M9,4H15V12H19.84L12,19.84L4.16,12H9V4Z",
+  "content-copy": "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z",
+  "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
+  "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
   "flash": "M7,2V13H10V22L17,10H13L17,2H7Z",
   "chart-bar": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z",
   "clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
@@ -261,6 +268,42 @@ await render(
   ],
   { icons, hass, extra: ws }
 );
+
+// The voltage over 30 days: a peak and a dip past the limits, then the day of the peak opened.
+// Captures: card-voltage, card-voltage-day, card-voltage-quiet, mini-voltage and their dark twins card-voltage-dark,
+// card-voltage-day-dark, card-voltage-quiet-dark, mini-voltage-dark.
+const voltWs = (quiet) => `${ws}
+{
+  const base = window.__ws;
+  window.__ws = async (msg) => {
+    if (!(msg.types || []).includes("min")) return base(msg);
+    const rows = [], start = Date.parse(msg.start_time);
+    for (let t = start, i = 0; t < Date.now(); t += 3600000, i++) {
+      const h = new Date(t).getUTCHours(), d = Math.floor((Date.now() - t) / 86400000);
+      const mean = 236 + 3 * Math.sin((h - 6) / 24 * 2 * Math.PI) + 2 * Math.sin(d * 1.9);
+      let min = mean - 3 - 4 * Math.sin(i * 1.3) ** 2, max = mean + 2 + 4 * Math.sin(i * 0.7) ** 2;
+      if (!${quiet} && d === 8 && h === 13) max = 255;
+      if (!${quiet} && d === 17 && h === 19) min = 203;
+      rows.push({ start: t, min, mean, max });
+    }
+    return { [msg.statistic_ids[0]]: rows };
+  };
+}`;
+const short = { price: 0.2016, tiers: ["Off-peak", "Peak"], show_graph: false, show_index: false, show_cost: false };
+const tap = (sel) => (page) => page.evaluate(async (sel) => {
+  await new Promise((r) => setTimeout(r, 200));
+  document.querySelector("zlinky-card").shadowRoot.querySelector(sel).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+}, sel);
+for (const [file, type, quiet, after] of [
+  ["card-voltage", "zlinky-card", false],
+  ["card-voltage-day", "zlinky-card", false, tap(".vday:has(b.hi)")],
+  ["card-voltage-quiet", "zlinky-card", true],
+  ["mini-voltage", "zlinky-mini-card", false],
+])
+  await render(
+    ["light", "dark"].map((theme) => ({ file: theme === "dark" ? `${file}-dark` : file, type, theme, width: type === "zlinky-card" ? 460 : 380, config: type === "zlinky-card" ? short : { price: 0.2016 }, after })),
+    { icons, hass, extra: voltWs(quiet) }
+  );
 
 // Tempo contract: today's color from the tariff period (PTEC), tomorrow's from DEMAIN.
 const tempo = { [`${p}ptec`]: "HPJB", [`${p}demain`]: "BLAN" };
