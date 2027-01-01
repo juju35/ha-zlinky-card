@@ -189,6 +189,7 @@ entities:
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
 | `icon` | both | Illustration | Replaces the meter illustration with an icon (with the classic header) |
 | `illustration` | both | `true` | Illustrated header: a 90 px banner with the consuming / producing / off-peak and peak states, the meter in the body, big on the full card. `false` keeps the classic header, the meter beside the reading. Set from the visual editor too (both cards) |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night`. Set from the visual editor too (both cards) |
 | `subscribed_power` | both | `6` | Subscribed power for the load gauge: a number in kVA, or a sensor giving it (in kVA, or in A like the historic TIC's `ISOUSC`: 1 A = 0.2 kVA, per phase on a three-phase meter so 1 A = 0.6 kVA there). In the visual editor, the **Subscribed power sensor** field replaces the number |
 | `load_warning` | both | `50` | Share of the subscribed power (%) from which the load is moderate (orange) |

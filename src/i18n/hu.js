@@ -112,6 +112,7 @@ export default {
   producing: 'Termelés',
   off_peak: 'Völgyidőszak',
   peak_hours: 'Csúcsidőszak',
+  ed_animations: 'Animációk',
   ed_illustration: 'Illusztráció',
   ed_illustration_helper: 'Animált fejléc a mérővel; kikapcsolva klasszikus fejléc',
   ed_illustration_theme: 'Illusztráció témája',

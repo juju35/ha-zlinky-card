@@ -112,6 +112,7 @@ export default {
   producing: 'Productie',
   off_peak: 'Daltarief',
   peak_hours: 'Piektarief',
+  ed_animations: 'Animaties',
   ed_illustration: 'Illustratie',
   ed_illustration_helper: 'Geanimeerde kop met de meter; uit voor een klassieke kop',
   ed_illustration_theme: 'Thema van de illustratie',

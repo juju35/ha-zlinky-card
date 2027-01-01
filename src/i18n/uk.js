@@ -112,6 +112,7 @@ export default {
   producing: 'Виробництво',
   off_peak: 'Позапікові години',
   peak_hours: 'Пікові години',
+  ed_animations: 'Анімації',
   ed_illustration: 'Ілюстрація',
   ed_illustration_helper: 'Анімований заголовок із лічильником; вимкніть для класичного',
   ed_illustration_theme: 'Тема ілюстрації',

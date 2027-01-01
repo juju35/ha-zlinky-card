@@ -112,6 +112,7 @@ export default {
   producing: 'Παραγωγή',
   off_peak: 'Εκτός αιχμής',
   peak_hours: 'Ώρες αιχμής',
+  ed_animations: 'Κινούμενα σχέδια',
   ed_illustration: 'Εικονογράφηση',
   ed_illustration_helper: 'Κεφαλίδα με κίνηση και τον μετρητή· απενεργοποιήστε για κλασική κεφαλίδα',
   ed_illustration_theme: 'Θέμα εικονογράφησης',

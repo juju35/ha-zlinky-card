@@ -112,6 +112,7 @@ export default {
   producing: 'Producție',
   off_peak: 'Ore de gol',
   peak_hours: 'Ore de vârf',
+  ed_animations: 'Animații',
   ed_illustration: 'Ilustrație',
   ed_illustration_helper: 'Antet animat cu contorul; dezactivat pentru un antet clasic',
   ed_illustration_theme: 'Tema ilustrației',

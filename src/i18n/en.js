@@ -112,6 +112,7 @@ export default {
   producing: 'Producing',
   off_peak: 'Off-peak',
   peak_hours: 'Peak',
+  ed_animations: 'Animations',
   ed_illustration: 'Illustration',
   ed_illustration_helper: 'Animated header with the meter; off for a classic header',
   ed_illustration_theme: 'Illustration theme',
