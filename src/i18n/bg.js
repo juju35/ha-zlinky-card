@@ -112,6 +112,7 @@ export default {
   producing: 'Производство',
   off_peak: 'Извън пика',
   peak_hours: 'Пикова тарифа',
+  ed_animations: 'Анимации',
   ed_illustration: 'Илюстрация',
   ed_illustration_helper: 'Анимирана заглавна част с брояча; изключете за класическа',
   ed_illustration_theme: 'Тема на илюстрацията',

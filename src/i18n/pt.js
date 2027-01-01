@@ -112,6 +112,7 @@ export default {
   producing: 'A produzir',
   off_peak: 'Horas de vazio',
   peak_hours: 'Horas de ponta',
+  ed_animations: 'Animações',
   ed_illustration: 'Ilustração',
   ed_illustration_helper: 'Cabeçalho animado com o contador; desligado para um cabeçalho clássico',
   ed_illustration_theme: 'Tema da ilustração',

@@ -112,6 +112,7 @@ export default {
   producing: 'Produkcja',
   off_peak: 'Poza szczytem',
   peak_hours: 'Szczyt',
+  ed_animations: 'Animacje',
   ed_illustration: 'Ilustracja',
   ed_illustration_helper: 'Animowany nagłówek z licznikiem; wyłącz, aby mieć klasyczny nagłówek',
   ed_illustration_theme: 'Motyw ilustracji',

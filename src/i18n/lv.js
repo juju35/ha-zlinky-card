@@ -112,6 +112,7 @@ export default {
   producing: 'Ražošana',
   off_peak: 'Ārpus maksimuma',
   peak_hours: 'Maksimuma stundas',
+  ed_animations: 'Animācijas',
   ed_illustration: 'Ilustrācija',
   ed_illustration_helper: 'Animēta galvene ar skaitītāju; izslēdziet klasiskai galvenei',
   ed_illustration_theme: 'Ilustrācijas tēma',

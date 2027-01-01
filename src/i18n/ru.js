@@ -112,6 +112,7 @@ export default {
   producing: 'Производство',
   off_peak: 'Внепиковые часы',
   peak_hours: 'Пиковые часы',
+  ed_animations: 'Анимации',
   ed_illustration: 'Иллюстрация',
   ed_illustration_helper: 'Анимированный заголовок со счётчиком; выключите для классического',
   ed_illustration_theme: 'Тема иллюстрации',

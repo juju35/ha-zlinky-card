@@ -112,6 +112,7 @@ export default {
   producing: 'Erzeugung',
   off_peak: 'Niedertarif',
   peak_hours: 'Hochtarif',
+  ed_animations: 'Animationen',
   ed_illustration: 'Illustration',
   ed_illustration_helper: 'Animierte Kopfzeile mit dem Zähler; aus für eine klassische Kopfzeile',
   ed_illustration_theme: 'Illustrationsdesign',

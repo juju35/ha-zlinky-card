@@ -112,6 +112,7 @@ export default {
   producing: 'Production',
   off_peak: 'Heures creuses',
   peak_hours: 'Heures pleines',
+  ed_animations: 'Animations',
   ed_illustration: 'Illustration',
   ed_illustration_helper: 'En-tête animé avec le compteur ; désactivé pour un en-tête classique',
   ed_illustration_theme: 'Thème de l\'illustration',

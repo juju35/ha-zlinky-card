@@ -112,6 +112,7 @@ export default {
   producing: 'Produciendo',
   off_peak: 'Horas valle',
   peak_hours: 'Horas punta',
+  ed_animations: 'Animaciones',
   ed_illustration: 'Ilustración',
   ed_illustration_helper: 'Cabecera animada con el contador; desactívela para una cabecera clásica',
   ed_illustration_theme: 'Tema de la ilustración',

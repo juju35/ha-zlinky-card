@@ -112,6 +112,7 @@ export default {
   producing: 'Výroba',
   off_peak: 'Nízký tarif',
   peak_hours: 'Vysoký tarif',
+  ed_animations: 'Animace',
   ed_illustration: 'Ilustrace',
   ed_illustration_helper: 'Animovaná hlavička s měřičem; vypnutím klasická hlavička',
   ed_illustration_theme: 'Motiv ilustrace',

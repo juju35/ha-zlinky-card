@@ -112,6 +112,7 @@ export default {
   producing: 'Produktion',
   off_peak: 'Lavlast',
   peak_hours: 'Spidslast',
+  ed_animations: 'Animationer',
   ed_illustration: 'Illustration',
   ed_illustration_helper: 'Animeret overskrift med måleren; slå fra for en klassisk overskrift',
   ed_illustration_theme: 'Illustrationstema',

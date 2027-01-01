@@ -112,6 +112,7 @@ export default {
   producing: 'Produktion',
   off_peak: 'Låglast',
   peak_hours: 'Höglast',
+  ed_animations: 'Animationer',
   ed_illustration: 'Illustration',
   ed_illustration_helper: 'Animerad rubrik med mätaren; av för en klassisk rubrik',
   ed_illustration_theme: 'Illustrationstema',

@@ -11,7 +11,7 @@ export function zlPriceList(price) {
   return Array.isArray(price) || typeof price === 'string';
 }
 
-export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_voltage: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, billing_start_day: 1, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, illustration_theme: 'auto',
+export var ZL_EDITOR_DEFAULTS = { show_load_pill: true, show_voltage: true, show_title: true, show_subtitle: true, show_graph: true, show_stats: true, show_index: true, show_phases: true, show_logo: true, show_tempo: true, show_cost: true, billing_start_day: 1, zoom: true, tarif_edf: false, meter_size: 100, illustration: true, animations: true, illustration_theme: 'auto',
   load_warning: ZL_LOAD_WARNING, load_critical: ZL_LOAD_CRITICAL };
 
 export class ZlinkyCardEditor extends HTMLElement {
@@ -110,6 +110,7 @@ export class ZlinkyCardEditor extends HTMLElement {
       {
         type: 'grid', name: '', schema: [
           { name: 'illustration', selector: { boolean: {} } },
+          { name: 'animations', selector: { boolean: {} } },
           { name: 'illustration_theme', selector: { select: { mode: 'dropdown', options: ['auto', 'day', 'night'].map((v) => ({ value: v, label: t(`theme_${v}`) })) } } },
         ],
       },

@@ -112,6 +112,7 @@ export default {
   producing: 'Proizvodnja',
   off_peak: 'Nizka tarifa',
   peak_hours: 'Visoka tarifa',
+  ed_animations: 'Animacije',
   ed_illustration: 'Ilustracija',
   ed_illustration_helper: 'Animirana glava s števcem; izklopite za klasično glavo',
   ed_illustration_theme: 'Tema ilustracije',

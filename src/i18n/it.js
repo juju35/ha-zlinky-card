@@ -112,6 +112,7 @@ export default {
   producing: 'In produzione',
   off_peak: 'Ore vuote',
   peak_hours: 'Ore piene',
+  ed_animations: 'Animazioni',
   ed_illustration: 'Illustrazione',
   ed_illustration_helper: 'Intestazione animata con il contatore; disattivala per un\'intestazione classica',
   ed_illustration_theme: 'Tema dell\'illustrazione',
