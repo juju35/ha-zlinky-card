@@ -154,6 +154,13 @@ export default {
   volt_low: 'Niedrigste',
   volt_mean: 'Mittel',
   volt_high: 'Höchste',
+  pts_title: 'Spannung je Messpunkt',
+  pts_24h: '24 h',
+  pts_7d: '7 T',
+  pts_min: 'min {v} um {t}',
+  pts_diff: 'Jetzt gegenüber {n}:',
+  pts_far: 'Keine Differenz: Messwerte mehr als 5 min auseinander',
+  pts_none: 'Keine Messwerte',
   ed_show_voltage: 'Spannung über 30 Tage anzeigen',
   ed_show_voltage_helper: 'Eine Zeile, solange sie in den Grenzen bleibt, sonst aufgeklappt mit jeder Abweichung',
 };

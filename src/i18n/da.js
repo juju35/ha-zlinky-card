@@ -154,6 +154,13 @@ export default {
   volt_low: 'Laveste',
   volt_mean: 'Gennemsnit',
   volt_high: 'Højeste',
+  pts_title: 'Spænding pr. punkt',
+  pts_24h: '24 t',
+  pts_7d: '7 d',
+  pts_min: 'min {v} kl. {t}',
+  pts_diff: 'Nu, i forhold til {n}:',
+  pts_far: 'Ingen forskel: målinger med over 5 min imellem',
+  pts_none: 'Ingen målinger',
   ed_show_voltage: 'Vis spændingen over 30 dage',
   ed_show_voltage_helper: 'Én linje, så længe den er inden for grænserne, ellers åben med hver afvigelse',
 };

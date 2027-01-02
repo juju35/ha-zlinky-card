@@ -207,6 +207,7 @@ entities:
 | `show_cost` | full | `true` | The [cost section](#cost-section) (needs a `price`) |
 | `show_voltage` | both | `true` | The [voltage over 30 days](#voltage-over-30-days) (the mini card's voltage chip) |
 | `voltage_limits` | both | `[207, 253]` | The lowest and highest voltage, in V (230 V ± 10 % by default). YAML only |
+| `voltage_points` | both | — | Up to four voltage sensors to [compare](#voltage-by-point), each `{entity, name}`. YAML only |
 | `show_tempo` | both | `true` | Tempo colors, or Zen Flex day types, of today and tomorrow (only on those contracts; two dots on the mini card) |
 | `show_load_pill` | both | `true` | Load status pill at the top right of the header (Low / Moderate / High load). `false` hides it. Set from the visual editor too |
 | `power_unit` | both | `VA` | Label of the apparent-power unit, on the big readout and the drawn meter (e.g. `W` to read it as watts). Only relabels the unit — the value stays the meter's apparent power (`SINSTS` / `PAPP`), with no conversion |
@@ -295,6 +296,18 @@ The voltage of the last 30 days, from the lowest to the highest reading of each 
 | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/mini-voltage.png" alt="Mini card after a voltage peak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-zlinky-card/main/screenshots/mini-voltage-dark.png" alt="Mini card after a voltage peak, dark" width="400"> |
 
 **Copy the record** gives the period, the limits and every excursion as text, for a message to your grid operator. The figures are indicative: Home Assistant keeps, that long, the lowest and highest readings of each hour, while the regulations speak of averages over 10 minutes. The voltage sensor needs long-term statistics (`state_class: measurement`, as with ZHA and Zigbee2MQTT); the section stays hidden without them, and in HA Linky mode.
+
+### Voltage by point
+
+Several voltage sensors on one chart, over 24 hours or 7 days, such as the meter and an outbuilding on the same phase:
+
+```yaml
+voltage_points:
+  - { entity: sensor.meter_voltage, name: Meter }
+  - { entity: sensor.outbuilding_voltage, name: Outbuilding }
+```
+
+Each point gives its voltage now and its lowest reading of the last 24 hours with its time; the mini card shows them without the chart. What was not read (unavailable, or 0 V while a meter restarts) stays a hole in the line. The difference is the one of now, with the first point, and only when both were read less than 5 minutes apart: two lowest readings at different times say nothing of a drop between two places. The 24 hours come from the history, the 7 days from the hourly statistics, for the sensors that have some (`state_class: measurement`).
 
 ### Contract comparison
 

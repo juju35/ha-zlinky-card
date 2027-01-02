@@ -154,6 +154,13 @@ export default {
   volt_low: 'Minimă',
   volt_mean: 'Medie',
   volt_high: 'Maximă',
+  pts_title: 'Tensiune pe punct',
+  pts_24h: '24 h',
+  pts_7d: '7 z',
+  pts_min: 'min {v} la {t}',
+  pts_diff: 'Acum, față de {n}:',
+  pts_far: 'Fără diferență: citiri la peste 5 min',
+  pts_none: 'Nicio citire',
   ed_show_voltage: 'Afișează tensiunea pe 30 de zile',
   ed_show_voltage_helper: 'Un rând cât timp rămâne în limite, altfel deschis cu fiecare abatere',
 };

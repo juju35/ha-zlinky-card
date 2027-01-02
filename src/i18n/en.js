@@ -154,6 +154,13 @@ export default {
   volt_low: 'Lowest',
   volt_mean: 'Average',
   volt_high: 'Highest',
+  pts_title: 'Voltage by point',
+  pts_24h: '24 h',
+  pts_7d: '7 d',
+  pts_min: 'min {v} at {t}',
+  pts_diff: 'Now, against {n}:',
+  pts_far: 'No difference: readings more than 5 min apart',
+  pts_none: 'No readings',
   ed_show_voltage: 'Show the voltage over 30 days',
   ed_show_voltage_helper: 'One line while it stays within the limits, open with each excursion',
 };

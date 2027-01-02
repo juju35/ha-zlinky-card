@@ -154,6 +154,13 @@ export default {
   volt_low: 'Najnižja',
   volt_mean: 'Povprečna',
   volt_high: 'Najvišja',
+  pts_title: 'Napetost po točkah',
+  pts_24h: '24 h',
+  pts_7d: '7 d',
+  pts_min: 'min {v} ob {t}',
+  pts_diff: 'Zdaj glede na {n}:',
+  pts_far: 'Brez razlike: odčitki več kot 5 min narazen',
+  pts_none: 'Ni odčitkov',
   ed_show_voltage: 'Prikaži napetost v 30 dneh',
   ed_show_voltage_helper: 'Ena vrstica, dokler je v mejah, sicer odprto z vsakim odstopanjem',
 };
