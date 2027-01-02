@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.31.0 - 2027-01-02
 
 ### Features
 - **Voltage by point**: `voltage_points` puts up to four voltage sensors on one chart, over 24 hours or 7 days, with the current value and the lowest reading of the day for each, on the mini card too. Holes stay holes, and a difference is only given between readings less than 5 minutes apart (#124).
