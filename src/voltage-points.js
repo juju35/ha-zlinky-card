@@ -187,5 +187,5 @@ export var ZL_PTS_STYLES =
   '.prow i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); } .prow b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }' +
   '.prow .pnm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
   '.prow .pmn { flex: none; min-width: 124px; text-align: right; font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; }' +
-  '.mini-pts { display: flex; flex-direction: column; } .mini-pts .prow { flex-wrap: wrap; min-height: 28px; } .mini-pts .pmn { min-width: 0; margin-left: auto; } .mini-pts .pnm { flex: 1 0 auto; max-width: 60%; }' +
+  '.mini-pts { display: flex; flex-direction: column; gap: 4px; } .mini-pts .prow { flex-wrap: wrap; min-height: 28px; } .mini-pts .pmn { min-width: 0; margin-left: auto; } .mini-pts .pnm { flex: 1 0 auto; max-width: 60%; margin-right: auto; }' +
   '.pdiff { font-size: 12px; color: var(--secondary-text-color); }';
