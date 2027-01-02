@@ -154,6 +154,13 @@ export default {
   volt_low: 'Najniži',
   volt_mean: 'Prosek',
   volt_high: 'Najviši',
+  pts_title: 'Napon po tački',
+  pts_24h: '24 č',
+  pts_7d: '7 d',
+  pts_min: 'min {v} u {t}',
+  pts_diff: 'Sada, u odnosu na {n}:',
+  pts_far: 'Bez razlike: očitavanja u razmaku većem od 5 min',
+  pts_none: 'Nema očitavanja',
   ed_show_voltage: 'Prikaži napon za 30 dana',
   ed_show_voltage_helper: 'Jedan red dok je u granicama, inače otvoreno sa svakim odstupanjem',
 };

@@ -154,6 +154,13 @@ export default {
   volt_low: 'Najnižšie',
   volt_mean: 'Priemer',
   volt_high: 'Najvyššie',
+  pts_title: 'Napätie podľa bodu',
+  pts_24h: '24 h',
+  pts_7d: '7 d',
+  pts_min: 'min {v} o {t}',
+  pts_diff: 'Teraz oproti {n}:',
+  pts_far: 'Bez rozdielu: merania vzdialené viac ako 5 min',
+  pts_none: 'Žiadne merania',
   ed_show_voltage: 'Zobraziť napätie za 30 dní',
   ed_show_voltage_helper: 'Jeden riadok, kým je v hraniciach, inak otvorené s každou odchýlkou',
 };

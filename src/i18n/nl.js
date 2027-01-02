@@ -154,6 +154,13 @@ export default {
   volt_low: 'Laagste',
   volt_mean: 'Gemiddeld',
   volt_high: 'Hoogste',
+  pts_title: 'Spanning per meetpunt',
+  pts_24h: '24 u',
+  pts_7d: '7 d',
+  pts_min: 'min {v} om {t}',
+  pts_diff: 'Nu, ten opzichte van {n}:',
+  pts_far: 'Geen verschil: metingen meer dan 5 min uit elkaar',
+  pts_none: 'Geen metingen',
   ed_show_voltage: 'Spanning over 30 dagen tonen',
   ed_show_voltage_helper: 'Eén regel zolang ze binnen de grenzen blijft, anders open met elke afwijking',
 };

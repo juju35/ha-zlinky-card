@@ -154,6 +154,13 @@ export default {
   volt_low: 'Najniższe',
   volt_mean: 'Średnie',
   volt_high: 'Najwyższe',
+  pts_title: 'Napięcie według punktu',
+  pts_24h: '24 h',
+  pts_7d: '7 d',
+  pts_min: 'min {v} o {t}',
+  pts_diff: 'Teraz, względem {n}:',
+  pts_far: 'Brak różnicy: odczyty w odstępie ponad 5 min',
+  pts_none: 'Brak odczytów',
   ed_show_voltage: 'Pokaż napięcie z 30 dni',
   ed_show_voltage_helper: 'Jeden wiersz, dopóki mieści się w granicach, w przeciwnym razie rozwinięte z każdym odchyleniem',
 };

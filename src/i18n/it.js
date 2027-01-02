@@ -154,6 +154,13 @@ export default {
   volt_low: 'Minima',
   volt_mean: 'Media',
   volt_high: 'Massima',
+  pts_title: 'Tensione per punto',
+  pts_24h: '24 h',
+  pts_7d: '7 g',
+  pts_min: 'min {v} alle {t}',
+  pts_diff: 'Ora, rispetto a {n}:',
+  pts_far: 'Nessuna differenza: letture a più di 5 min',
+  pts_none: 'Nessuna lettura',
   ed_show_voltage: 'Mostra la tensione su 30 giorni',
   ed_show_voltage_helper: 'Una riga finché resta nei limiti, altrimenti aperta con ogni scostamento',
 };

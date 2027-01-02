@@ -154,6 +154,13 @@ export default {
   volt_low: 'Zemākais',
   volt_mean: 'Vidējais',
   volt_high: 'Augstākais',
+  pts_title: 'Spriegums pa punktiem',
+  pts_24h: '24 h',
+  pts_7d: '7 d',
+  pts_min: 'min {v} plkst. {t}',
+  pts_diff: 'Tagad pret {n}:',
+  pts_far: 'Starpība nav dota: starp rādījumiem vairāk nekā 5 min',
+  pts_none: 'Nav rādījumu',
   ed_show_voltage: 'Rādīt spriegumu 30 dienās',
   ed_show_voltage_helper: 'Viena rinda, kamēr tas ir robežās, citādi atvērts ar katru novirzi',
 };

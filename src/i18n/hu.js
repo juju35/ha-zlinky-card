@@ -154,6 +154,13 @@ export default {
   volt_low: 'Legkisebb',
   volt_mean: 'Átlag',
   volt_high: 'Legnagyobb',
+  pts_title: 'Feszültség mérőpontonként',
+  pts_24h: '24 ó',
+  pts_7d: '7 n',
+  pts_min: 'min {v}, {t}',
+  pts_diff: 'Most, ehhez képest: {n}:',
+  pts_far: 'Nincs eltérés: a mérések között több mint 5 perc van',
+  pts_none: 'Nincs mérés',
   ed_show_voltage: 'A 30 napos feszültség megjelenítése',
   ed_show_voltage_helper: 'Egy sor, amíg a határokon belül marad, különben kinyitva minden kilengéssel',
 };
